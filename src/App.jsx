@@ -662,6 +662,9 @@ export default function App() {
   const [eventReg, setEventReg] = useState({})
   const [exploreZone, setExploreZone] = useState('all')
 
+  const [bmiOpen, setBmiOpen] = useState(false)
+  const [qrOpen, setQrOpen] = useState(false)
+  const [inspector, setInspector] = useState(null)
   const addToast = useCallback((title, msg, type = 'success') => {
     const id = Date.now()
     setToasts(prev => [...prev, { id, title, msg, type, auto: true }])
@@ -758,6 +761,7 @@ export default function App() {
               <button className="btn-primary" onClick={() => setRoleTab('member')}>
                 <Users size={16} /> Member Portal Login
               </button>
+              <button className="btn-ghost" onClick={() => setBmiOpen(true)}>Calculate BMI & Macros</button>
               <button className="btn-ghost" onClick={() => setRoleTab('staff')}>
                 <LayoutDashboard size={16} /> Staff / Admin Login
               </button>
@@ -1337,10 +1341,20 @@ export default function App() {
           </div>
         </div>
       )}
-      {(isStaff || isMember) && <Toast toasts={toasts} onDismiss={dismissToast} />}
+      {bmiOpen && (
+    <div className="modal-backdrop" onClick={() => setBmiOpen(false)}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <h2>BMI & Macros Calculator</h2>
+        <p>Coming soon</p>
+        <button className="btn-primary" onClick={() => setBmiOpen(false)}>Close</button>
+      </div>
+    </div>
+  )}
+  {(isStaff || isMember) && <Toast toasts={toasts} onDismiss={dismissToast} />}
     </div>
   )
 }
+
 
 
 
