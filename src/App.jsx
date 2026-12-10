@@ -1,4 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
+import BmiCalculatorModal from './components/BmiCalculatorModal.jsx'
+import LandingPage from './components/LandingPage.jsx'
 import { USE_MOCK_DATA } from './services/api.js'
 import * as mock from './data/mockData.js'
 import {
@@ -729,118 +731,16 @@ export default function App() {
   const streakDisplayPct = 65
 
   if (!auth) return (
-    <div className="app landing">
-      <div className="landing-shell">
-        <div className="landing-hero">
-          <div className="hero-content">
-            <div className="hero-kicker">ALL-ACCESS PRO &bull; FLAGSHIP FITNESS CLUB</div>
-            <h1 className="hero-title">Train Without Limits.<br />Recover Like a Pro.</h1>
-            <p className="hero-sub">Olympic pool, steam &amp; sauna recovery, Strength &amp; HIIT zones, and elite personal training.</p>
-            <div className="zone-tabs" role="tablist" aria-label="Zone quick filters">
-              {ZONE_FILTERS.filter(z => z.id !== 'all').map(z => (
-                <button
-                  key={z.id}
-                  role="tab"
-                  aria-selected={zoneFilter === z.id}
-                  className={`zone-pill zone-pill-${z.id} ${zoneFilter === z.id ? 'active' : ''}`}
-                  style={{ 
-                    borderColor: zoneFilter === z.id ? 'transparent' : 'rgba(148, 163, 184, 0.14)',
-                    color: zoneFilter === z.id ? '#fff' : '#94A3B8',
-                    background: zoneFilter === z.id 
-                      ? `linear-gradient(135deg, ${z.color}, ${z.color}CC)` 
-                      : '#0F141C'
-                  }}
-                  onClick={() => setZoneFilter(z.id)}
-                >
-                  <z.icon size={14} style={{ color: 'inherit' }} />
-                  {z.label}
-                </button>
-              ))}
-            </div>
-            <div className="hero-cta">
-              <button className="btn-primary" onClick={() => setRoleTab('member')}>
-                <Users size={16} /> Member Portal Login
-              </button>
-              <button className="btn-ghost" onClick={() => setBmiOpen(true)}>Calculate BMI & Macros</button>
-              <button className="btn-ghost" onClick={() => setRoleTab('staff')}>
-                <LayoutDashboard size={16} /> Staff / Admin Login
-              </button>
-            </div>
-          </div>
-          <div className="hero-login-card">
-            <div className="login-tabs" role="tablist">
-              <button role="tab" aria-selected={roleTab === 'member'} className={`tab ${roleTab === 'member' ? 'active' : ''}`} onClick={() => setRoleTab('member')}>Member Portal</button>
-              <button role="tab" aria-selected={roleTab === 'staff'} className={`tab ${roleTab === 'staff' ? 'active' : ''}`} onClick={() => setRoleTab('staff')}>Staff / Admin</button>
-            </div>
-            <div className="login-form">
-              {roleTab === 'member' ? (
-                <>
-                  <label className="field-label">Registered Email</label>
-                  <input className="input" placeholder="you@email.com" />
-                  <label className="field-label">Password</label>
-                  <input className="input" type="password" placeholder="&#8222;&#8222;&#8222;&#8222;&#8222;&#8222;" />
-                  <button className="btn-primary btn-block" onClick={() => login('member')}>
-                    <Plus size={16} /> Demo Member Login
-                  </button>
-                  <p className="hint">Demo login skips credentials for testing.</p>
-                </>
-              ) : (
-                <>
-                  <label className="field-label">Staff ID / Email</label>
-                  <input className="input" placeholder="staff@allaccesspro.com" />
-                  <label className="field-label">Password</label>
-                  <input className="input" type="password" placeholder="&#8222;&#8222;&#8222;&#8222;&#8222;&#8222;" />
-                  <button className="btn-primary btn-block" onClick={() => login('staff')}>
-                    <LayoutDashboard size={16} /> Demo Staff Login
-                  </button>
-                  <p className="hint">Demo login skips credentials for testing.</p>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-        
-        <ExploreZones activeZone={exploreZone} onZoneChange={setExploreZone} />
-        
-        <section className="featured-band">
-          <div className="featured-container">
-            <div className="featured-row">
-              <div className="featured-col">
-                <h3>Featured Coaches</h3>
-                <div className="coach-list">
-                  {mock.trainers.map(tr => (
-                    <div key={tr.trainer_id} className="coach-card glass-card border-glow">
-                      <Avatar name={tr.trainer_name} size="md" />
-                      <div className="coach-info">
-                        <div className="coach-name">{tr.trainer_name}</div>
-                        <div className="coach-spec">{mock.trainer_specializations.find(s => s.trainer_id === tr.trainer_id)?.specialization || 'Personal Training'}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="featured-col">
-                <h3>Membership Tiers</h3>
-                <div className="tier-list">
-                  {mock.membership_plan.map(p => (
-                    <div key={p.plan_id} className="tier-card glass-card border-glow">
-                      <div className="tier-name">{p.plan_name}</div>
-                      <div className="tier-price">₹{Number(p.price).toLocaleString('en-IN')}</div>
-                      <div className="tier-meta">{p.months} months &bull; {p.plan_status}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-        
-        <footer className="landing-footer">
-          All-Access Pro &bull; Flagship Performance Club &bull; Season 2026
-        </footer>
-      </div>
+    <>
+      <LandingPage
+        roleTab={roleTab}
+        onRoleTabChange={setRoleTab}
+        onLogin={login}
+        onOpenBmi={() => setBmiOpen(true)}
+      />
+      {bmiOpen && <BmiCalculatorModal open={bmiOpen} onClose={() => setBmiOpen(false)} />}
       <Toast toasts={toasts} onDismiss={dismissToast} />
-    </div>
+    </>
   )
 
   const isStaff = auth === 'staff'
@@ -1044,6 +944,15 @@ export default function App() {
               <div className="search-box">
                 <Search size={16} /><input placeholder="Search..." value={query} onChange={e => setQuery(e.target.value)} />
               </div>
+              <button className="btn-ghost sm" onClick={() => {
+                const cols = t.cols
+                const csv = [cols.join(','), ...filtered.map(r => cols.map(c => JSON.stringify(r[c] ?? '')).join(','))].join('\n')
+                const blob = new Blob([csv], { type: 'text/csv' })
+                const url = URL.createObjectURL(blob)
+                const a = document.createElement('a')
+                a.href = url; a.download = `${t.title}.csv`; a.click()
+                URL.revokeObjectURL(url)
+              }}>Export CSV</button>
               {statusCol && (
                 <div className="filter-pills">
                   <button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>All</button>
@@ -1093,7 +1002,7 @@ export default function App() {
         <Avatar name={currentMember.full_name} size="xl" />
         <div>
           <div className="member-greeting">Welcome back, {currentMember.full_name}</div>
-          <div className="member-id">Member ID: #{currentMember.member_id} &bull; <span style={{ color: '#10B981' }}>{currentMember.member_status}</span></div>
+          <div className="member-id">Member ID: <button style={{ background:'none',border:'none',color:'inherit',cursor:'pointer',textDecoration:'underline' }} onClick={() => setQrOpen(true)}>#{currentMember.member_id}</button> &bull; <span style={{ color: '#10B981' }}>{currentMember.member_status}</span></div>
         </div>
         <div className="progress-rings" aria-label="Progress overview" style={{ gap: '24px' }}>
           <CircularProgress 
@@ -1341,15 +1250,23 @@ export default function App() {
           </div>
         </div>
       )}
-      {bmiOpen && (
-    <div className="modal-backdrop" onClick={() => setBmiOpen(false)}>
-      <div className="modal" onClick={e => e.stopPropagation()}>
-        <h2>BMI & Macros Calculator</h2>
-        <p>Coming soon</p>
-        <button className="btn-primary" onClick={() => setBmiOpen(false)}>Close</button>
-      </div>
-    </div>
-  )}
+      {bmiOpen && <BmiCalculatorModal open={bmiOpen} onClose={() => setBmiOpen(false)} />}
+      {qrOpen && (
+        <div className="modal-backdrop" onClick={() => setQrOpen(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 320, textAlign: 'center' }}>
+            <h2>QR Entry Pass</h2>
+            <div style={{ margin: '12px auto', width: 160, height: 160, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#000', fontWeight: 700 }}>QR</div>
+            <div style={{ marginTop: 8 }}>{currentMember.full_name}</div>
+            <div style={{ marginTop: 4, fontSize: 12 }}>{new Date().toLocaleTimeString()}</div>
+            <div style={{ marginTop: 8, display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+              <span className="badge">Strength</span><span className="badge">Cardio</span><span className="badge">Pool</span><span className="badge">Yoga</span>
+            </div>
+            <div className="modal-actions" style={{ marginTop: 16 }}>
+              <button className="btn-primary" onClick={() => setQrOpen(false)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
   {(isStaff || isMember) && <Toast toasts={toasts} onDismiss={dismissToast} />}
     </div>
   )
