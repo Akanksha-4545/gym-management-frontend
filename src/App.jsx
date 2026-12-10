@@ -70,6 +70,7 @@ const TABLES = {
   trainer_specializations: { title: 'Trainer Specializations', data: mock.trainer_specializations, cols: ['spec_id','trainer_id','specialization'] },
   workout_plan_exercises: { title: 'Workout Plan Exercises', data: mock.workout_plan_exercises, cols: ['w_ex_id','wplan_id','exercise_name','sets_reps'] },
   payments: { title: 'Payments', data: mock.Payment, cols: ['payment_id','mem_sub_id','amount','pay_mode','pay_date','status'] },
+  event_registrations: { title: 'Event Registrations', data: mock.event_registrations, cols: ['reg_id','event_id','member_id','reg_date','status'] },
 }
 
 const MODULE_OPTIONS = (() => {
@@ -277,7 +278,7 @@ function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
           strokeDashoffset={workoutOffset}
           strokeLinecap="round"
           style={{
-            transition: 'stroke-dashoffset 1.2s cubic-bezier(0.34, 1.56, 0.64, 1)',
+            transition: 'stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         />
         <circle
@@ -299,7 +300,7 @@ function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
           strokeDashoffset={kcalOffset}
           strokeLinecap="round"
           style={{
-            transition: 'stroke-dashoffset 1.2s cubic-bezier(0.34, 1.56, 0.64, 1)',
+            transition: 'stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         />
       </svg>
@@ -399,13 +400,14 @@ function MemberMealRecipes() {
         ))}
       </div>
       <div className="meal-recipes-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '16px', alignItems: 'start' }}>
-        {visibleMeals.map((meal) => (
-          <article key={meal.id} className="glass-card" style={{ overflow: 'hidden', borderRadius: '14px', display: 'flex', flexDirection: 'column' }}>
+        {visibleMeals.map((meal, i) => (
+          <article key={meal.id} className={`meal-card glass-card ${expandedRecipeId === meal.id ? 'expanded' : ''}`} style={{ overflow: 'hidden', borderRadius: '14px', display: 'flex', flexDirection: 'column', animationDelay: `${i * 120}ms` }}>
             <img
               src={meal.img}
               alt={meal.name}
               loading="lazy"
-              style={{ width: '100%', height: '150px', objectFit: 'cover', display: 'block' }}
+              className="meal-img"
+              style={{ width: '100%', height: '150px', objectFit: 'cover', display: 'block', transition: 'transform 0.4s ease' }}
               onError={(e) => { e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E' }}
             />
             <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
@@ -421,17 +423,15 @@ function MemberMealRecipes() {
               >
                 {'View Recipe & Ingredients'}
               </button>
-              {expandedRecipeId === meal.id && (
-                <div style={{ marginTop: '6px', fontSize: '0.85rem', color: 'var(--fg-secondary)' }}>
+              <div className={`recipe-detail ${expandedRecipeId === meal.id ? 'open' : ''}`} style={{ fontSize: '0.85rem', color: 'var(--fg-secondary)' }}>
                   <strong style={{ color: 'var(--fg-primary)' }}>Ingredients</strong>
-                  <ul style={{ margin: '6px 0 8px', paddingLeft: '18px' }}>
+                  <ul style={{ margin: '6px 0 8px', paddingLeft: '18px', maxHeight: expandedRecipeId === meal.id ? '200px' : 0, overflow: expandedRecipeId === meal.id ? 'auto' : 'hidden', transition: 'max-height 0.4s ease' }}>
                     {meal.ingredients.map((ingredient) => (
                       <li key={ingredient}>{ingredient}</li>
                     ))}
                   </ul>
-                  <p style={{ margin: 0, lineHeight: 1.55 }}>{meal.instructions}</p>
+                  <p style={{ margin: 0, lineHeight: 1.55, maxHeight: expandedRecipeId === meal.id ? '300px' : 0, overflow: expandedRecipeId === meal.id ? 'visible' : 'hidden', transition: 'max-height 0.4s ease' }}>{meal.instructions}</p>
                 </div>
-              )}
             </div>
           </article>
         ))}
@@ -508,13 +508,17 @@ function MemberActivities({ joinedEvents = {}, onToggleEvent }) {
           </button>
         ))}
       </div>
-      {visibleActivities.map((activity) => {
+      {visibleActivities.map((activity, i) => {
         const joined = !!joinedEvents[activity.id]
         return (
           <div
             key={activity.id}
-            className="ep-item glass-card border-glow"
-            style={joined ? { borderColor: 'rgba(16,185,129,0.6)' } : undefined}
+            className={`ep-item glass-card border-glow ${joined ? 'registered-bg' : ''}`}
+            style={{ 
+              animationDelay: `${i * 100}ms`,
+              borderColor: joined ? 'rgba(16,185,129,0.6)' : undefined,
+              animation: joined ? 'btnBounce 0.35s cubic-bezier(0.17, 0.67, 0.83, 0.67)' : undefined
+            }}
           >
             <div>
               <div className="ep-name">{activity.title}</div>
@@ -968,18 +972,31 @@ function KPICard({ label, value, trend, icon: Icon, color, delay = 0, onClick })
    Plan Distribution Bars with Animation
    ========================================================================== */
 function PlanDistribution() {
-  const plans = [
-    { name: 'Gold', pct: 45, gradient: 'linear-gradient(90deg, #6366F1, #F59E0B)', delay: 0 },
-    { name: 'Platinum', pct: 35, gradient: 'linear-gradient(90deg, #10B981, #6366F1)', delay: 1 },
-    { name: 'Emerald', pct: 20, gradient: 'linear-gradient(90deg, #F59E0B, #10B981)', delay: 2 },
+  const counts = {}
+  mock.member_membership.forEach(m => { counts[m.plan_id] = (counts[m.plan_id] || 0) + 1 })
+  const total = mock.member_membership.length
+  const planMap = new Map(mock.membership_plan.map(p => [p.plan_id, p.plan_name]))
+  const gradients = [
+    'linear-gradient(90deg, #6366F1, #F59E0B)',
+    'linear-gradient(90deg, #10B981, #6366F1)',
+    'linear-gradient(90deg, #F59E0B, #10B981)',
+    'linear-gradient(90deg, #06B6D4, #3B82F6)',
+    'linear-gradient(90deg, #8B5CF6, #10B981)',
   ]
-  
+  const planRows = Object.entries(counts).map(([planId, count], i) => ({
+    name: planMap.get(Number(planId)) || `Plan ${planId}`,
+    count,
+    pct: total ? Math.round((count / total) * 100) : 0,
+    gradient: gradients[i % gradients.length],
+    delay: i,
+  }))
+
   return (
     <div className="card glass-card border-glow">
       <h3 className="card-title">Membership Plan Distribution</h3>
-      {plans.map((p) => (
+      {planRows.map((p) => (
         <div key={p.name} className="plan-row" style={{ '--delay': p.delay }}>
-          <div className="plan-meta"><span>{p.name}</span><span>{p.pct}%</span></div>
+          <div className="plan-meta"><span>{p.name}</span><span>{p.count} ({p.pct}%)</span></div>
           <div className="bar-track">
             <div 
               className="bar-fill" 
@@ -991,8 +1008,8 @@ function PlanDistribution() {
               style={{ 
                 width: `${p.pct}%`, 
                 background: p.gradient,
-                transform: 'scaleX(1)',
-                animation: 'none',
+                transform: 'scaleX(0)',
+                animation: `barGrow 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards`,
                 animationDelay: `${p.delay * 100}ms`
               }} 
             />
@@ -1274,6 +1291,12 @@ export default function App() {
   const macroPct = 75
   const streakDisplayPct = 65
 
+  const activeMembers = mock.members.filter(m => m.member_status === 'active').length
+  const monthlyRevenue = mock.Payment.filter(p => p.status === 'paid').reduce((sum, p) => sum + Number(p.amount), 0)
+  const todaysCheckIns = mock.Attendance.length
+  const equipmentWorking = mock.equipment.filter(e => e.status === 'working').length
+  const equipmentHealthPct = mock.equipment.length ? Math.round((equipmentWorking / mock.equipment.length) * 100) : 0
+
   if (!auth) return (
     <>
       <LandingPage
@@ -1455,7 +1478,7 @@ export default function App() {
           <div className="kpi-row">
             <KPICard 
               label="Active Members" 
-              value="1,248" 
+              value={activeMembers.toString()} 
               trend="+12.5%" 
               icon={Users} 
               color="#6366F1" 
@@ -1464,7 +1487,7 @@ export default function App() {
             />
             <KPICard 
               label="Monthly Revenue" 
-              value="₹4,82,000" 
+              value={`₹${monthlyRevenue.toLocaleString('en-IN')}`} 
               trend="+8.2%" 
               icon={CreditCard} 
               color="#10B981" 
@@ -1473,7 +1496,7 @@ export default function App() {
             />
             <KPICard 
               label="Today's Check-Ins" 
-              value="184" 
+              value={todaysCheckIns.toString()} 
               trend="+5.1%" 
               icon={CalendarCheck} 
               color="#06B6D4" 
@@ -1482,7 +1505,7 @@ export default function App() {
             />
             <KPICard 
               label="Equipment Health" 
-              value="96%" 
+              value={`${equipmentHealthPct}%`} 
               trend="-1.2%" 
               icon={Activity} 
               color="#F59E0B" 

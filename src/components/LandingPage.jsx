@@ -253,14 +253,14 @@ export default function LandingPage({
       <main id="apex-top" className="apex-main">
         <section className="apex-hero" aria-labelledby="apex-hero-title">
           <div className="apex-hero-copy">
-            <p className="apex-kicker">
+            <p className="apex-kicker fade-slide-up" style={{ animationDelay: '0s' }}>
               <span className="apex-live-dot" aria-hidden="true" />
               Apex Athletic · Club Management Platform
             </p>
-            <h1 id="apex-hero-title" className="apex-headline">
+            <h1 id="apex-hero-title" className="apex-headline fade-slide-up" style={{ animationDelay: '0.14s' }}>
               Performance Training &amp; Club Operations, <span>Unified.</span>
             </h1>
-            <p className="apex-lede">
+            <p className="apex-lede fade-slide-up" style={{ animationDelay: '0.3s' }}>
               Apex ClubOS manages member check-ins, trainer rosters, equipment health and billing from one
               unified platform — replacing scattered registers and disconnected tools. Staff run the floor in
               real time while members track workouts, diet plans and payments from a single portal across all
@@ -272,8 +272,8 @@ export default function LandingPage({
                 <span className="apex-live-dot" aria-hidden="true" /> Live Club Telemetry
               </p>
               <dl className="apex-telemetry-grid">
-                {TELEMETRY.map((m) => (
-                  <div key={m.label} className="apex-telemetry-cell">
+                {TELEMETRY.map((m, i) => (
+                  <div key={m.label} className="apex-telemetry-cell fade-slide-up" style={{ animationDelay: `${0.35 + i * 0.1}s` }}>
                     <dt>{m.label}</dt>
                     <dd>{m.value}</dd>
                   </div>
@@ -289,7 +289,7 @@ export default function LandingPage({
             </p>
           </div>
 
-          <div id="apex-login" className="apex-login-card">
+          <div id="apex-login" className="apex-login-card fade-slide-up" style={{ animationDelay: '0.5s' }}>
             <div className="apex-login-head">
               <h2>Sign in to your dashboard</h2>
               <p>{isMember ? 'Tracks workouts, diet plans, attendance and billing.' : 'Runs check-ins, rosters, equipment and payments.'}</p>
@@ -302,7 +302,7 @@ export default function LandingPage({
                 id="apex-tab-member"
                 aria-selected={isMember}
                 aria-controls="apex-login-panel"
-                className={isMember ? 'active' : ''}
+                className={isMember ? 'active pulse-glow' : ''}
                 onClick={() => setRole('member')}
               >
                 Member Portal
@@ -313,7 +313,7 @@ export default function LandingPage({
                 id="apex-tab-staff"
                 aria-selected={!isMember}
                 aria-controls="apex-login-panel"
-                className={!isMember ? 'active' : ''}
+                className={!isMember ? 'active pulse-glow' : ''}
                 onClick={() => setRole('staff')}
               >
                 Staff &amp; Admin
@@ -363,7 +363,7 @@ export default function LandingPage({
                 </button>
               </div>
 
-              <button type="submit" className="apex-btn apex-btn-primary apex-btn-block">
+              <button type="submit" className="apex-btn apex-btn-primary apex-btn-block pulse-glow">
                 Sign In to Dashboard <ArrowRight size={16} aria-hidden="true" />
               </button>
             </form>
@@ -412,7 +412,7 @@ export default function LandingPage({
                   />
                   <div className="apex-floor-shade" aria-hidden="true" />
                   <span className="apex-occupancy">
-                    <span className="apex-live-dot" aria-hidden="true" />
+                    <span className="apex-live-dot live-beacon" aria-hidden="true" />
                     {floor.occupancy}
                   </span>
                   <div className="apex-floor-body">
@@ -540,15 +540,15 @@ export default function LandingPage({
               <div className="apex-summary-prices">
                 <div>
                   <span>Monthly Price</span>
-                  <strong>
+                  <strong key={`price-monthly-${monthlyPrice}`} className="apex-price-anim">
                     {formatINR(monthlyPrice)}
                     <small>/month</small>
                   </strong>
                 </div>
-                <div>
-                  <span>Total Price</span>
-                  <strong>{formatINR(totalPrice)}</strong>
-                </div>
+                  <div>
+                    <span>Total Price</span>
+                    <strong key={`price-total-${totalPrice}`} className="apex-price-anim">{formatINR(totalPrice)}</strong>
+                  </div>
               </div>
               <p className="apex-summary-breakdown">
                 {formatINR(monthlyPrice)} × {selectedDuration.months} {selectedDuration.months === 1 ? 'month' : 'months'}
@@ -558,7 +558,7 @@ export default function LandingPage({
               <p className="apex-bonus-row">
                 <span>Free Bonus Days</span>
                 {selectedDuration.bonusDays > 0 ? (
-                  <span className="apex-bonus-badge">
+                  <span key={`price-bonus-${selectedDuration.bonusDays}`} className="apex-bonus-badge apex-price-anim">
                     <Gift size={14} aria-hidden="true" />
                     {`+${selectedDuration.bonusDays} Days Free`}
                   </span>
@@ -694,8 +694,15 @@ const LANDING_CSS = `
 .apex-brand-text strong { font-family: 'Space Grotesk', sans-serif; font-size: 1.02rem; letter-spacing: 0.08em; }
 .apex-brand-text small { color: #94A3B8; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; }
 .apex-nav-links { display: flex; gap: 30px; font-size: 0.92rem; font-weight: 600; color: #CBD5E1; }
-.apex-nav-links a { padding: 6px 2px; border-bottom: 2px solid transparent; }
-.apex-nav-links a:hover { color: #F8FAFC; border-bottom-color: #10B981; }
+.apex-nav-links a { position: relative; padding: 6px 0; }
+.apex-nav-links a::after {
+  content: "";
+  position: absolute; left: 0; bottom: 0; width: 0; height: 2px;
+  background: #10B981;
+  transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.apex-nav-links a:hover { color: #F8FAFC; }
+.apex-nav-links a:hover::after { width: 100%; }
 .apex-nav-actions { display: flex; gap: 10px; flex: none; }
 .apex-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -835,9 +842,11 @@ const LANDING_CSS = `
 .apex-floor {
   position: relative; overflow: hidden; border-radius: 16px; min-height: 250px;
   background: #111827; border: 1px solid rgba(255,255,255,0.08); display: flex; align-items: flex-end;
+  transition: border-color 0.45s ease, box-shadow 0.45s ease;
 }
-.apex-floor-strength { grid-row: span 2; min-height: 440px; }
-.apex-floor img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.apex-floor img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+.apex-floor:hover img { transform: scale(1.06); }
+.apex-floor:hover { border-color: rgba(16,185,129,0.55); box-shadow: 0 0 0 1px rgba(16,185,129,0.5), 0 18px 44px rgba(0,0,0,0.55); }
 .apex-floor-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(9,13,22,0.08) 35%, rgba(9,13,22,0.94) 78%); }
 .apex-occupancy {
   position: absolute; top: 16px; right: 16px; z-index: 2;
@@ -880,11 +889,16 @@ const LANDING_CSS = `
 .apex-opt-card {
   display: flex; flex-direction: column; gap: 6px; height: 100%;
   background: #111827; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px;
-  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.45s ease, box-shadow 0.45s ease;
 }
-.apex-opt:hover .apex-opt-card { border-color: rgba(16,185,129,0.55); transform: translateY(-1px); }
+.apex-opt:hover .apex-opt-card {
+  border-color: rgba(16,185,129,0.55);
+  transform: translateY(-4px) scale(1.015);
+}
+.apex-opt:active .apex-opt-card { transform: translateY(-2px) scale(0.995); }
 .apex-opt input:checked + .apex-opt-card {
   border-color: #10B981;
+  animation: selectedRing 3s ease-in-out infinite;
   background: linear-gradient(160deg, rgba(16,185,129,0.14), rgba(99,102,241,0.10) 60%, #111827);
   box-shadow: 0 0 0 1px rgba(16,185,129,0.45), 0 16px 36px rgba(0,0,0,0.35);
 }

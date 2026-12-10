@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 
 const GOALS = ['Fat Loss', 'Muscle Gain', 'Maintenance']
 
@@ -40,7 +40,32 @@ const resultValueStyle = {
   fontWeight: 700,
   fontVariantNumeric: 'tabular-nums',
   lineHeight: 1.4,
+  display: 'inline-block',
 }
+
+const BMI_CSS = `
+@keyframes modalSpringIn {
+  from { opacity: 0; transform: scale(0.94) translateY(12px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.bmi-modal-spring {
+  animation: modalSpringIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.bmi-result-cell {
+  transition: transform 0.25s ease, box-shadow 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+}
+.bmi-result-value {
+  transition: transform 0.25s ease, color 0.3s ease, text-shadow 0.3s ease;
+}
+.bmi-result-value.changed {
+  animation: bmiValuePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes bmiValuePop {
+  0% { transform: scale(1); text-shadow: none; }
+  50% { transform: scale(1.1); text-shadow: 0 0 14px rgba(16,185,129,0.6); }
+  100% { transform: scale(1); text-shadow: none; }
+}
+`;
 
 export default function BmiCalculatorModal({ open, onClose, theme, onToggleTheme }) {
   const [internalTheme, setInternalTheme] = useState(
@@ -76,6 +101,7 @@ export default function BmiCalculatorModal({ open, onClose, theme, onToggleTheme
   const [height, setHeight] = useState(175)
   const [weight, setWeight] = useState(72)
   const [goal, setGoal] = useState('Maintenance')
+  const [flashValue, setFlashValue] = useState(false)
 
   const result = useMemo(() => {
     const h = parseFloat(height)
@@ -100,6 +126,13 @@ export default function BmiCalculatorModal({ open, onClose, theme, onToggleTheme
     return { bmi: bmi.toFixed(1), category, calories, protein, carbs, fat, tier }
   }, [height, weight, goal])
 
+  useEffect(() => {
+    if (!result) return
+    setFlashValue(true)
+    const timer = setTimeout(() => setFlashValue(false), 450)
+    return () => clearTimeout(timer)
+  }, [result?.bmi, result?.category, result?.calories, result?.protein, result?.carbs, result?.fat, result?.tier])
+
   if (!open) return null
 
   return (
@@ -119,8 +152,9 @@ export default function BmiCalculatorModal({ open, onClose, theme, onToggleTheme
         padding: '20px',
       }}
     >
+      <style>{BMI_CSS}</style>
       <div
-        className="modal"
+        className="modal bmi-modal-spring"
         role="dialog"
         aria-modal="true"
         aria-labelledby="bmi-modal-title"
@@ -251,27 +285,27 @@ export default function BmiCalculatorModal({ open, onClose, theme, onToggleTheme
           }}
           aria-live="polite"
         >
-          <div style={themedResultCellStyle}>
+          <div className="bmi-result-cell" style={themedResultCellStyle}>
             <span style={themedResultLabelStyle}>BMI Score &amp; Category</span>
-            <span style={themedResultValueStyle}>
+            <span className={`bmi-result-value ${flashValue ? 'changed' : ''}`} style={themedResultValueStyle}>
               {result ? `${result.bmi} · ${result.category}` : '—'}
             </span>
           </div>
-          <div style={themedResultCellStyle}>
+          <div className="bmi-result-cell" style={themedResultCellStyle}>
             <span style={themedResultLabelStyle}>Daily Calories</span>
-            <span style={themedResultValueStyle}>
+            <span className={`bmi-result-value ${flashValue ? 'changed' : ''}`} style={themedResultValueStyle}>
               {result ? `${result.calories.toLocaleString('en-IN')} kcal` : '—'}
             </span>
           </div>
-          <div style={themedResultCellStyle}>
+          <div className="bmi-result-cell" style={themedResultCellStyle}>
             <span style={themedResultLabelStyle}>Protein / Carbs / Fat</span>
-            <span style={themedResultValueStyle}>
+            <span className={`bmi-result-value ${flashValue ? 'changed' : ''}`} style={themedResultValueStyle}>
               {result ? `${result.protein}g / ${result.carbs}g / ${result.fat}g` : '—'}
             </span>
           </div>
-          <div style={themedResultCellStyle}>
+          <div className="bmi-result-cell" style={themedResultCellStyle}>
             <span style={themedResultLabelStyle}>Recommended Tier</span>
-            <span style={{ ...themedResultValueStyle, color: '#10B981' }}>
+              <span className={`bmi-result-value ${flashValue ? 'changed' : ''}`} style={{ ...themedResultValueStyle, color: '#10B981' }}>
               {result ? result.tier : '—'}
             </span>
           </div>
