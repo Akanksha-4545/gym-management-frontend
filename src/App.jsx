@@ -233,6 +233,310 @@ function CircularProgress({
 }
 
 /* ==========================================================================
+   Member Portal: Dual Concentric Circular Progress Ring - Workout & Kcal
+   Outer ring (r="56", strokeWidth="9"): Workout % — Indigo #6366F1
+   Inner ring (r="43", strokeWidth="8"): Kcal Target % — Emerald #10B981
+   Centered label stack: WORKOUT % and KCAL target, zero overlap with rings
+   ========================================================================== */
+function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
+  const size = 132
+  const center = size / 2
+  const outerRadius = 56
+  const outerStroke = 9
+  const innerRadius = 43
+  const innerStroke = 8
+  const outerCircumference = 2 * Math.PI * outerRadius
+  const innerCircumference = 2 * Math.PI * innerRadius
+  const workoutOffset = outerCircumference - (Math.min(100, Math.max(0, workoutPct)) / 100) * outerCircumference
+  const kcalOffset = innerCircumference - (Math.min(100, Math.max(0, kcalPct)) / 100) * innerCircumference
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+      <svg
+        viewBox="0 0 132 132"
+        style={{ width: size, height: size, display: 'block', flexShrink: 0 }}
+        role="img"
+        aria-label={`Workout ${Math.round(workoutPct)} percent of target, Kcal Target ${Math.round(kcalPct)} percent of ${kcalTarget} kcal`}
+      >
+        <circle
+          cx={center}
+          cy={center}
+          r={outerRadius}
+          fill="none"
+          stroke="rgba(255,255,255,0.12)"
+          strokeWidth={outerStroke}
+        />
+        <circle
+          cx={center}
+          cy={center}
+          r={outerRadius}
+          fill="none"
+          stroke="#6366F1"
+          strokeWidth={outerStroke}
+          strokeDasharray={outerCircumference}
+          strokeDashoffset={workoutOffset}
+          strokeLinecap="round"
+          style={{
+            transition: 'stroke-dashoffset 1.2s cubic-bezier(0.34, 1.56, 0.64, 1)',
+          }}
+        />
+        <circle
+          cx={center}
+          cy={center}
+          r={innerRadius}
+          fill="none"
+          stroke="rgba(255,255,255,0.12)"
+          strokeWidth={innerStroke}
+        />
+        <circle
+          cx={center}
+          cy={center}
+          r={innerRadius}
+          fill="none"
+          stroke="#10B981"
+          strokeWidth={innerStroke}
+          strokeDasharray={innerCircumference}
+          strokeDashoffset={kcalOffset}
+          strokeLinecap="round"
+          style={{
+            transition: 'stroke-dashoffset 1.2s cubic-bezier(0.34, 1.56, 0.64, 1)',
+          }}
+        />
+      </svg>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', textAlign: 'center' }}>
+        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '1.1rem', fontWeight: 800, color: 'var(--fg-primary)', lineHeight: 1.1 }}>{`${Math.round(workoutPct)}%`}</div>
+        <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-muted)' }}>WORKOUT</div>
+        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '1.1rem', fontWeight: 800, color: 'var(--fg-primary)', lineHeight: 1.1 }}>{kcalTarget}</div>
+        <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-muted)' }}>KCAL</div>
+      </div>
+    </div>
+  )
+}
+
+/* ==========================================================================
+   Member Portal: Nutrition & Meal Prep Recipes (filterable, expandable)
+   ========================================================================== */
+const MEAL_FILTERS = ['High Protein', 'Low Carb', 'Post-Workout']
+
+const MEAL_RECIPES = [
+  {
+    id: 'tandoori-chicken-quinoa-bowl',
+    name: 'Grilled Tandoori Chicken & Quinoa Bowl',
+    img: 'https://images.pexels.com/photos/2338407/pexels-photo-2338407.jpeg?auto=compress&cs=tinysrgb&w=600',
+    protein: 44,
+    kcal: 460,
+    categories: ['High Protein', 'Post-Workout'],
+    time: '25 min',
+    ingredients: ['200g chicken breast', '120g cooked quinoa', 'Greek yogurt, tandoori masala & lemon', 'Cucumber, chopped mint & coriander'],
+    instructions: 'Marinate the chicken in yogurt and tandoori spices for 15 minutes, grill until charred, slice and serve over warm quinoa with cucumber, mint and a squeeze of lemon.',
+  },
+  {
+    id: 'paneer-tikka-avocado-salad',
+    name: 'Paneer Tikka & Avocado Salad',
+    img: 'https://images.pexels.com/photos/1213710/pexels-photo-1213710.jpeg?auto=compress&cs=tinysrgb&w=600',
+    protein: 32,
+    kcal: 390,
+    categories: ['High Protein', 'Low Carb'],
+    time: '18 min',
+    ingredients: ['180g paneer cubes', '1/2 avocado, sliced', 'Mixed greens & cherry tomatoes', 'Tikka masala, lime juice & olive oil'],
+    instructions: 'Char the marinated paneer tikka on a hot pan, then toss warm paneer over greens, avocado and tomatoes with a lime-olive oil dressing.',
+  },
+  {
+    id: 'egg-white-spinach-omelette',
+    name: 'Egg White & Spinach Omelette',
+    img: 'https://images.pexels.com/photos/566566/pexels-photo-566566.jpeg?auto=compress&cs=tinysrgb&w=600',
+    protein: 28,
+    kcal: 260,
+    categories: ['High Protein', 'Low Carb', 'Post-Workout'],
+    time: '10 min',
+    ingredients: ['4 egg whites + 1 whole egg', '2 handfuls baby spinach', 'Cherry tomatoes & herbs', 'Low-fat cheese (optional)'],
+    instructions: 'Sauté spinach and tomatoes, pour in the whisked eggs, cook until just set and fold. Serve hot with your favourite herbs.',
+  },
+  {
+    id: 'miso-salmon-greens-bowl',
+    name: 'Miso Salmon & Greens Bowl',
+    img: 'https://images.pexels.com/photos/3763847/pexels-photo-3763847.jpeg?auto=compress&cs=tinysrgb&w=600',
+    protein: 38,
+    kcal: 420,
+    categories: ['High Protein', 'Low Carb', 'Post-Workout'],
+    time: '20 min',
+    ingredients: ['160g salmon fillet', 'Miso paste, ginger & garlic', 'Steamed broccoli & edamame', 'Sesame seeds & spring onion'],
+    instructions: 'Glaze the salmon with miso, ginger and garlic, bake until flaky, then serve over steamed greens with sesame and spring onion.',
+  },
+]
+
+function MemberMealRecipes() {
+  const [activeFilter, setActiveFilter] = useState('High Protein')
+  const [expandedRecipeId, setExpandedRecipeId] = useState(null)
+  const visibleMeals = MEAL_RECIPES.filter((meal) => meal.categories.includes(activeFilter))
+
+  const toggleRecipe = (id) => setExpandedRecipeId((prev) => (prev === id ? null : id))
+
+  return (
+    <div className="card glass-card border-glow" style={{ gridColumn: '1 / -1' }}>
+      <h3 className="card-title">Nutrition &amp; Meal Prep Recipes</h3>
+      <p className="card-sub">Protein-packed, low-carb and post-workout meals from your diet plan — tap a recipe to see ingredients.</p>
+      <div aria-label="Meal recipe filters" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '14px 0 18px' }}>
+        {MEAL_FILTERS.map((filter) => (
+          <button
+            key={filter}
+            type="button"
+            aria-pressed={activeFilter === filter}
+            onClick={() => setActiveFilter(filter)}
+            style={{
+              padding: '7px 14px',
+              borderRadius: '999px',
+              border: '1px solid rgba(148,163,184,0.25)',
+              cursor: 'pointer',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              color: activeFilter === filter ? '#FFFFFF' : 'var(--fg-secondary)',
+              background: activeFilter === filter ? 'linear-gradient(135deg, #6366F1, #8B5CF6)' : 'transparent',
+            }}
+          >
+            {filter}
+          </button>
+        ))}
+      </div>
+      <div className="meal-recipes-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '16px', alignItems: 'start' }}>
+        {visibleMeals.map((meal) => (
+          <article key={meal.id} className="glass-card" style={{ overflow: 'hidden', borderRadius: '14px', display: 'flex', flexDirection: 'column' }}>
+            <img
+              src={meal.img}
+              alt={meal.name}
+              loading="lazy"
+              style={{ width: '100%', height: '150px', objectFit: 'cover', display: 'block' }}
+              onError={(e) => { e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E' }}
+            />
+            <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
+              <h4 style={{ margin: 0, fontSize: '1rem', color: 'var(--fg-primary)' }}>{meal.name}</h4>
+              <div style={{ fontWeight: 800, color: '#10B981', fontSize: '0.9rem' }}>{`${meal.protein}g Protein / ${meal.kcal} kcal`}</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--fg-muted)' }}>{`${meal.time} · ${meal.categories.join(' • ')}`}</div>
+              <button
+                type="button"
+                className="btn-ghost sm"
+                aria-expanded={expandedRecipeId === meal.id}
+                onClick={() => toggleRecipe(meal.id)}
+                style={{ marginTop: 'auto', alignSelf: 'flex-start' }}
+              >
+                {'View Recipe & Ingredients'}
+              </button>
+              {expandedRecipeId === meal.id && (
+                <div style={{ marginTop: '6px', fontSize: '0.85rem', color: 'var(--fg-secondary)' }}>
+                  <strong style={{ color: 'var(--fg-primary)' }}>Ingredients</strong>
+                  <ul style={{ margin: '6px 0 8px', paddingLeft: '18px' }}>
+                    {meal.ingredients.map((ingredient) => (
+                      <li key={ingredient}>{ingredient}</li>
+                    ))}
+                  </ul>
+                  <p style={{ margin: 0, lineHeight: 1.55 }}>{meal.instructions}</p>
+                </div>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ==========================================================================
+   Member Portal: Activities & Events (filterable, one-click join)
+   ========================================================================== */
+const ACTIVITY_FILTERS = ['All', 'Strength', 'Cardio', 'Wellness']
+
+const CLUB_ACTIVITIES = [
+  {
+    id: 'sunrise-power-yoga',
+    title: 'Sunrise Power Yoga',
+    categories: ['Wellness'],
+    meta: 'Mon & Wed · 6:30 AM · Yoga Studio',
+    detail: '60 min flow · Mats provided',
+  },
+  {
+    id: 'hiit-battle-ropes-bootcamp',
+    title: 'HIIT & Battle Ropes Boot Camp',
+    categories: ['Strength', 'Cardio'],
+    meta: 'Tue & Thu · 7:00 PM · Turf Zone',
+    detail: '45 min intervals · All levels',
+  },
+  {
+    id: 'body-composition-nutrition-clinic',
+    title: 'Body Composition & Nutrition Clinic',
+    categories: ['Wellness'],
+    meta: 'Saturday · 11:00 AM · Recovery Lab',
+    detail: 'InBody scan + 1:1 nutrition review',
+  },
+  {
+    id: 'weekend-swim-relay',
+    title: 'Weekend Swim Relay',
+    categories: ['Cardio'],
+    meta: 'Sunday · 9:00 AM · 25m Lap Pool',
+    detail: 'Team relay laps · Coach-led',
+  },
+]
+
+function MemberActivities({ joinedEvents = {}, onToggleEvent }) {
+  const [activeCategory, setActiveCategory] = useState('All')
+  const visibleActivities = activeCategory === 'All'
+    ? CLUB_ACTIVITIES
+    : CLUB_ACTIVITIES.filter((activity) => activity.categories.includes(activeCategory))
+
+  return (
+    <div className="ep-section">
+      <div className="ep-title">Activities &amp; Events</div>
+      <p style={{ margin: '2px 0 6px', fontSize: '0.82rem', color: 'var(--fg-muted)' }}>Upcoming club activities &amp; workshops — pick a category and join in one click.</p>
+      <div aria-label="Activity category filters" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '6px 0 10px' }}>
+        {ACTIVITY_FILTERS.map((category) => (
+          <button
+            key={category}
+            type="button"
+            aria-pressed={activeCategory === category}
+            onClick={() => setActiveCategory(category)}
+            style={{
+              padding: '6px 13px',
+              borderRadius: '999px',
+              border: '1px solid rgba(148,163,184,0.25)',
+              cursor: 'pointer',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              color: activeCategory === category ? '#FFFFFF' : 'var(--fg-secondary)',
+              background: activeCategory === category ? 'linear-gradient(135deg, #6366F1, #8B5CF6)' : 'transparent',
+            }}
+          >
+            {category}
+          </button>
+        ))}
+      </div>
+      {visibleActivities.map((activity) => {
+        const joined = !!joinedEvents[activity.id]
+        return (
+          <div
+            key={activity.id}
+            className="ep-item glass-card border-glow"
+            style={joined ? { borderColor: 'rgba(16,185,129,0.6)' } : undefined}
+          >
+            <div>
+              <div className="ep-name">{activity.title}</div>
+              <div className="ep-meta">{activity.meta}</div>
+              <div className="ep-meta">{`${activity.categories.join(' • ')} · ${activity.detail}`}</div>
+            </div>
+            <button
+              type="button"
+              className={`btn-reg ${joined ? 'registered' : ''}`}
+              aria-pressed={joined}
+              onClick={() => onToggleEvent && onToggleEvent(activity.id)}
+            >
+              {joined ? 'Registered ✓' : 'Join Event'}
+            </button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/* ==========================================================================
    Animated Number Count-Up Hook
    ========================================================================== */
 function useCountUp(end, duration = 1200, delay = 0) {
@@ -274,9 +578,12 @@ function WeeklyChart() {
     { day: 'Sun', checkins: 34, revenue: 14200 },
   ]
   
-  const maxCheckins = Math.max(...data.map(d => d.checkins))
-  const maxRevenue = Math.max(...data.map(d => d.revenue))
+  // Fixed scales so Y-axis tops out at 90 check-ins / ₹36k revenue
+  const maxCheckins = 90
+  const maxRevenue = 36000
   const chartHeight = 220
+  const yTicks = [1, 0.75, 0.5, 0.25, 0]
+  const tickY = (tick) => 40 + chartHeight * (1 - tick)
   const barWidth = 28
   const gap = 24
   const startX = 50
@@ -321,50 +628,50 @@ function WeeklyChart() {
           </filter>
         </defs>
         
-        {/* Grid lines - horizontal */}
+        {/* Grid lines - horizontal (tick 1 at top, tick 0 at bottom) */}
         <g className="chart-grid">
-          {[0, 0.25, 0.5, 0.75, 1].map((ratio, i) => (
+          {yTicks.map((tick) => (
             <line 
-              key={i}
+              key={tick}
               x1={startX} 
-              y1={40 + chartHeight * ratio} 
+              y1={tickY(tick)} 
               x2={svgWidth - 20} 
-              y2={40 + chartHeight * ratio} 
+              y2={tickY(tick)} 
               stroke="rgba(148, 163, 184, 0.06)"
             />
           ))}
         </g>
         
-        {/* Y-axis labels - Check-ins (left) - FIXED: 0 at bottom, max at top */}
+        {/* Y-axis labels - Check-ins (left): 90 at the top, 0 at the bottom */}
         <g className="chart-axis">
-          {[0, 0.25, 0.5, 0.75, 1].map((ratio, i) => (
+          {yTicks.map((tick) => (
             <text 
-              key={i}
+              key={tick}
               x={32} 
-              y={40 + chartHeight * ratio + 4}
+              y={tickY(tick) + 4}
               textAnchor="end"
               fontFamily="'Space Grotesk', sans-serif"
               fontSize="10"
               fill="#64748B"
             >
-              {Math.round(maxCheckins * ratio)}
+              {Math.round(maxCheckins * tick)}
             </text>
           ))}
         </g>
         
-        {/* Y-axis labels - Revenue (right) - FIXED: 0 at bottom, max at top with proper padding */}
+        {/* Y-axis labels - Revenue (right): ₹36k at the top, ₹0k at the bottom */}
         <g className="chart-axis">
-          {[0, 0.25, 0.5, 0.75, 1].map((ratio, i) => (
+          {yTicks.map((tick) => (
             <text 
-              key={`r${i}`}
+              key={`r${tick}`}
               x={svgWidth - 10} 
-              y={40 + chartHeight * ratio + 4}
+              y={tickY(tick) + 4}
               textAnchor="end"
               fontFamily="'Space Grotesk', sans-serif"
               fontSize="10"
               fill="#64748B"
             >
-              ₹{(maxRevenue * ratio / 1000).toFixed(0)}k
+              {`₹${Math.round((maxRevenue * tick) / 1000)}k`}
             </text>
           ))}
         </g>
@@ -380,6 +687,16 @@ function WeeklyChart() {
             
             return (
               <g key={d.day} onMouseEnter={() => setHoveredIndex(i)} onMouseLeave={() => setHoveredIndex(null)}>
+                <title>{`${d.day}: ${d.checkins} Check-ins · ₹${d.revenue.toLocaleString('en-IN')} Revenue`}</title>
+                {/* Wide invisible hover target for the whole day column */}
+                <rect
+                  x={startX + i * (barWidth + gap)}
+                  y={40}
+                  width={barWidth + gap}
+                  height={chartHeight}
+                  fill="transparent"
+                  pointerEvents="all"
+                />
                 {/* Check-ins bar - WIDENED SPACING */}
                 <rect
                   className="chart-bar workout"
@@ -430,14 +747,25 @@ function WeeklyChart() {
           })}
         </g>
         
-        {/* Interactive Glassmorphic Hover Tooltip */}
-        {hoveredIndex !== null && (
-          <g>
+        {/* Interactive Glassmorphic Hover Tooltip (follows the hovered day, clamped inside chart) */}
+        {hoveredIndex !== null && (() => {
+          const hovered = data[hoveredIndex]
+          const tooltipWidth = 132
+          const tooltipHeight = 64
+          const barCenterX = startX + hoveredIndex * (barWidth + gap) + gap / 2 + barWidth / 2
+          const tooltipX = Math.max(8, Math.min(svgWidth - tooltipWidth - 8, barCenterX - tooltipWidth / 2))
+          const tallestBar = Math.max(
+            (hovered.checkins / maxCheckins) * chartHeight,
+            (hovered.revenue / maxRevenue) * chartHeight,
+          )
+          const tooltipY = Math.max(24, 40 + chartHeight - tallestBar - tooltipHeight - 12)
+          return (
+          <g pointerEvents="none">
             <rect
-              x={startX + hoveredIndex * (barWidth + gap) - 8}
-              y={20}
-              width={barWidth + gap + 16}
-              height={80}
+              x={tooltipX}
+              y={tooltipY}
+              width={tooltipWidth}
+              height={tooltipHeight}
               rx={8}
               fill="rgba(19, 26, 42, 0.92)"
               stroke="rgba(99, 102, 241, 0.3)"
@@ -445,38 +773,39 @@ function WeeklyChart() {
               filter="url(#barGlow)"
             />
             <text
-              x={startX + hoveredIndex * (barWidth + gap) + (barWidth + gap) / 2}
-              y={42}
+              x={tooltipX + tooltipWidth / 2}
+              y={tooltipY + 20}
               textAnchor="middle"
               fontFamily="'Space Grotesk', sans-serif"
               fontSize="11"
               fontWeight={700}
               fill="#6366F1"
             >
-              {data[hoveredIndex].day}
+              {hovered.day}
             </text>
             <text
-              x={startX + hoveredIndex * (barWidth + gap) + (barWidth + gap) / 2}
-              y={60}
+              x={tooltipX + tooltipWidth / 2}
+              y={tooltipY + 38}
               textAnchor="middle"
               fontFamily="'Plus Jakarta Sans', sans-serif"
               fontSize="10"
               fill="#F8FAFC"
             >
-              {data[hoveredIndex].checkins} Check-ins
+              {`${hovered.checkins} Check-ins`}
             </text>
             <text
-              x={startX + hoveredIndex * (barWidth + gap) + (barWidth + gap) / 2}
-              y={76}
+              x={tooltipX + tooltipWidth / 2}
+              y={tooltipY + 54}
               textAnchor="middle"
               fontFamily="'Plus Jakarta Sans', sans-serif"
               fontSize="10"
               fill="#34D399"
             >
-              ₹{data[hoveredIndex].revenue.toLocaleString('en-IN')}
+              {`₹${hovered.revenue.toLocaleString('en-IN')}`}
             </text>
           </g>
-        )}
+          )
+        })()}
         
         {/* Legend */}
         <g>
@@ -640,9 +969,9 @@ function KPICard({ label, value, trend, icon: Icon, color, delay = 0, onClick })
    ========================================================================== */
 function PlanDistribution() {
   const plans = [
-    { name: 'Gold', pct: 45, color: '#F59E0B', delay: 0 },
-    { name: 'Platinum', pct: 35, color: '#94A3B8', delay: 1 },
-    { name: 'Emerald', pct: 20, color: '#06B6D4', delay: 2 },
+    { name: 'Gold', pct: 45, gradient: 'linear-gradient(90deg, #6366F1, #F59E0B)', delay: 0 },
+    { name: 'Platinum', pct: 35, gradient: 'linear-gradient(90deg, #10B981, #6366F1)', delay: 1 },
+    { name: 'Emerald', pct: 20, gradient: 'linear-gradient(90deg, #F59E0B, #10B981)', delay: 2 },
   ]
   
   return (
@@ -654,16 +983,185 @@ function PlanDistribution() {
           <div className="bar-track">
             <div 
               className="bar-fill" 
+              role="progressbar"
+              aria-label={`${p.name} ${p.pct}%`}
+              aria-valuenow={p.pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
               style={{ 
-                width: '0%', 
-                background: p.color,
-                animation: `barGrow 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) ${p.delay * 100}ms forwards`,
-                animationTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)'
+                width: `${p.pct}%`, 
+                background: p.gradient,
+                transform: 'scaleX(1)',
+                animation: 'none',
+                animationDelay: `${p.delay * 100}ms`
               }} 
             />
           </div>
         </div>
       ))}
+    </div>
+  )
+}
+
+/* ==========================================================================
+   Staff Dashboard: Equipment & Zone Health Donut Chart (SVG)
+   ========================================================================== */
+function EquipmentZoneHealthDonut() {
+  const zones = [
+    { name: 'Strength', pct: 98, color: '#6366F1' },
+    { name: 'Cardio', pct: 94, color: '#06B6D4' },
+    { name: 'Pool', pct: 96, color: '#3B82F6' },
+    { name: 'Yoga', pct: 100, color: '#10B981' },
+  ]
+  const total = zones.reduce((sum, zone) => sum + zone.pct, 0)
+  const average = Math.round(total / zones.length)
+  const radius = 78
+  const circumference = 2 * Math.PI * radius
+  let cumulative = 0
+  const segments = zones.map((zone) => {
+    const segmentLength = (zone.pct / total) * circumference
+    const segment = { ...zone, segmentLength, startOffset: cumulative }
+    cumulative += segmentLength
+    return segment
+  })
+
+  return (
+    <div className="card glass-card border-glow">
+      <h3 className="card-title">Equipment &amp; Zone Health</h3>
+      <p className="card-sub">Donut chart · operational status by training zone</p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '14px' }}>
+        <div style={{ position: 'relative', width: '180px', height: '180px', flexShrink: 0 }} role="img" aria-label={`Equipment and zone health donut chart, average ${average} percent`}>
+          <svg viewBox="0 0 200 200" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
+            <circle cx="100" cy="100" r={radius} fill="none" stroke="rgba(148,163,184,0.14)" strokeWidth="22" />
+            {segments.map((segment) => (
+              <circle
+                key={segment.name}
+                cx="100"
+                cy="100"
+                r={radius}
+                fill="none"
+                stroke={segment.color}
+                strokeWidth="22"
+                strokeDasharray={`${Math.max(segment.segmentLength - 4, 0)} ${circumference - segment.segmentLength + 4}`}
+                strokeDashoffset={-segment.startOffset}
+              >
+                <title>{`${segment.name} ${segment.pct}%`}</title>
+              </circle>
+            ))}
+          </svg>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '1.6rem', fontWeight: 800, color: 'var(--fg-primary)', lineHeight: 1.1 }}>{`${average}%`}</div>
+            <div style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-muted)' }}>Avg Health</div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: '170px' }}>
+          {zones.map((zone) => (
+            <div key={zone.name} style={{ display: 'flex', alignItems: 'center', gap: '9px', fontSize: '0.88rem' }}>
+              <span style={{ width: '11px', height: '11px', borderRadius: '50%', background: zone.color, flexShrink: 0 }} />
+              <span style={{ color: 'var(--fg-secondary)', fontWeight: 600, flex: 1 }}>{zone.name}</span>
+              <strong style={{ color: 'var(--fg-primary)', fontVariantNumeric: 'tabular-nums' }}>{`${zone.pct}%`}</strong>
+            </div>
+          ))}
+          <div style={{ fontSize: '0.75rem', color: 'var(--fg-muted)', marginTop: '2px' }}>All zones operational</div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ==========================================================================
+   Staff Dashboard: Peak Floor Traffic & Trainer Utilization (SVG area chart)
+   ========================================================================== */
+function PeakTrafficTrainers() {
+  const hourLabels = ['6 AM', '7 AM', '8 AM', '9 AM', '10 AM', '11 AM', '12 PM', '1 PM', '2 PM', '3 PM', '4 PM', '5 PM', '6 PM', '7 PM', '8 PM', '9 PM', '10 PM']
+  const traffic = [18, 32, 54, 72, 58, 44, 38, 34, 36, 42, 52, 64, 78, 92, 86, 66, 40]
+  const [hoveredHour, setHoveredHour] = useState(null)
+
+  const chartWidth = 560
+  const chartHeight = 210
+  const baselineY = 168
+  const topY = 28
+  const points = traffic.map((value, i) => ({
+    label: hourLabels[i],
+    value,
+    x: 28 + i * ((chartWidth - 56) / (traffic.length - 1)),
+    y: baselineY - (value / 100) * (baselineY - topY),
+  }))
+  const peak = points.reduce((max, point) => (point.value > max.value ? point : max), points[0])
+  const linePath = points.map((point, i) => `${i === 0 ? 'M' : 'L'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ')
+  const areaPath = `${linePath} L${points[points.length - 1].x.toFixed(1)} ${baselineY} L${points[0].x.toFixed(1)} ${baselineY} Z`
+  const hoveredPoint = hoveredHour !== null ? points[hoveredHour] : null
+  const trainerUtilization = [92, 86]
+
+  return (
+    <div className="card glass-card border-glow">
+      <h3 className="card-title">Peak Floor Traffic &amp; Trainer Utilization</h3>
+      <p className="card-sub">Area chart · hourly member check-ins from 6 AM to 10 PM</p>
+      <div onMouseLeave={() => setHoveredHour(null)}>
+        <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} style={{ width: '100%', height: 'auto', display: 'block', marginTop: '10px' }} role="img" aria-label="Hourly peak floor traffic area chart from 6 AM to 10 PM">
+          <defs>
+            <linearGradient id="peakTrafficFillGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#6366F1" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#10B981" stopOpacity="0.05" />
+            </linearGradient>
+            <linearGradient id="peakTrafficLineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#6366F1" />
+              <stop offset="55%" stopColor="#8B5CF6" />
+              <stop offset="100%" stopColor="#10B981" />
+            </linearGradient>
+          </defs>
+          {[0.25, 0.5, 0.75, 1].map((ratio) => {
+            const y = baselineY - ratio * (baselineY - topY)
+            return (
+              <line key={ratio} x1="28" x2={chartWidth - 28} y1={y} y2={y} stroke="rgba(148,163,184,0.10)" strokeDasharray="3 4" />
+            )
+          })}
+          <path d={areaPath} fill="url(#peakTrafficFillGradient)" stroke="none" />
+          <path d={linePath} fill="none" stroke="url(#peakTrafficLineGradient)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          <circle cx={peak.x} cy={peak.y} r="4.5" fill="#10B981" stroke="#FFFFFF" strokeWidth="1.5" pointerEvents="none" />
+          {points.map((point, i) => (
+            <g key={point.label}>
+              <title>{`${point.label} · ${point.value} check-ins`}</title>
+              <circle
+                cx={point.x}
+                cy={point.y}
+                r="11"
+                fill="transparent"
+                pointerEvents="all"
+                onMouseEnter={() => setHoveredHour(i)}
+              />
+              {hoveredHour === i && (
+                <circle cx={point.x} cy={point.y} r="4.5" fill="#FFFFFF" stroke="#6366F1" strokeWidth="2" pointerEvents="none" />
+              )}
+            </g>
+          ))}
+          {[0, 6, 12, 16].map((index) => (
+            <text key={hourLabels[index]} x={points[index].x} y={192} textAnchor="middle" fontFamily="'Space Grotesk', sans-serif" fontSize="10" fill="#64748B">
+              {hourLabels[index]}
+            </text>
+          ))}
+        </svg>
+        <div style={{ fontSize: '0.8rem', color: 'var(--fg-muted)', marginTop: '2px', fontVariantNumeric: 'tabular-nums' }}>
+          {hoveredPoint ? `${hoveredPoint.label} · ${hoveredPoint.value} check-ins` : `Peak · ${peak.label} · ${peak.value} check-ins`}
+        </div>
+      </div>
+      <div style={{ marginTop: '14px' }}>
+        <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-muted)', marginBottom: '10px' }}>Top Active Trainers</div>
+        {mock.trainers.map((trainer, i) => {
+          const utilization = trainerUtilization[i] ?? 80
+          const specialization = mock.trainer_specializations.find((s) => s.trainer_id === trainer.trainer_id)?.specialization
+          return (
+            <div key={trainer.trainer_id} style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+              <Avatar name={trainer.trainer_name} size="sm" />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--fg-primary)' }}>{trainer.trainer_name}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--fg-muted)' }}>{specialization ? `${specialization} · ` : ''}{`${utilization}% utilization`}</div>
+              </div>
+              <span className="badge" style={{ color: '#10B981', background: 'rgba(16,185,129,0.14)', border: '1px solid rgba(16,185,129,0.35)' }}>{`${utilization}%`}</span>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -881,10 +1379,17 @@ export default function App() {
           {/* Staff Hero Strip with Gym Photography */}
           <StaffHeroStrip />
           
-          <section className="hero-banner">
+          <section
+            className="hero-banner"
+            style={{
+              background: "linear-gradient(90deg, rgba(9,13,22,0.78) 0%, rgba(9,13,22,0.42) 60%, rgba(9,13,22,0.65) 100%), url('https://images.pexels.com/photos/1954524/pexels-photo-1954524.jpeg?auto=compress&cs=tinysrgb&w=1400') center/cover no-repeat",
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }}
+          >
             <div className="hero-inner">
-              <div className="hero-kicker s">STAFF CONTROL CENTER &bull; SEASON 2026</div>
-              <h2 className="hero-title s">Club Operations &amp; Member Oversight</h2>
+              <div className="hero-kicker s" style={{ color: '#34D399' }}>STAFF CONTROL CENTER &bull; SEASON 2026</div>
+              <h2 className="hero-title s" style={{ color: '#FFFFFF' }}>Club Operations &amp; Member Oversight</h2>
               <div className="hero-actions">
                 <button className="btn-primary" onClick={() => setModal({ view: 'members' })}><Plus size={16} /> Add Member</button>
                 <button className="btn-ghost" onClick={() => go('payments')}>View Payments</button>
@@ -992,6 +1497,11 @@ export default function App() {
               <WeeklyChart />
             </div>
             <PlanDistribution />
+          </div>
+
+          <div className="mid-row">
+            <EquipmentZoneHealthDonut />
+            <PeakTrafficTrainers />
           </div>
 
           <div className="mid-row">
@@ -1133,27 +1643,22 @@ export default function App() {
 
   const memberBody = (
     <main className="member-body">
-      <section className="member-welcome glass-card border-glow">
+      <section
+        className="member-welcome glass-card border-glow"
+        style={{
+          background: "linear-gradient(90deg, rgba(9,13,22,0.78) 0%, rgba(9,13,22,0.42) 60%, rgba(9,13,22,0.65) 100%), url('https://images.pexels.com/photos/841130/pexels-photo-841130.jpeg?auto=compress&cs=tinysrgb&w=1400') center/cover no-repeat",
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          flexWrap: 'wrap',
+        }}
+      >
         <Avatar name={currentMember.full_name} size="xl" />
         <div>
-          <div className="member-greeting">Welcome back, {currentMember.full_name}</div>
-          <div className="member-id">Member ID: <button style={{ background:'none',border:'none',color:'inherit',cursor:'pointer',textDecoration:'underline' }} onClick={() => setQrOpen(true)}>#{currentMember.member_id}</button> &bull; <span style={{ color: '#10B981' }}>{currentMember.member_status}</span></div>
+          <div className="member-greeting" style={{ color: '#FFFFFF' }}>Welcome back, {currentMember.full_name}</div>
+          <div className="member-id" style={{ color: '#E2E8F0' }}>Member ID: <button style={{ background:'none',border:'none',color:'inherit',cursor:'pointer',textDecoration:'underline' }} onClick={() => setQrOpen(true)}>#{currentMember.member_id}</button> &bull; <span style={{ color: '#10B981' }}>{currentMember.member_status}</span></div>
         </div>
-        <div className="progress-rings" aria-label="Progress overview" style={{ gap: '24px' }}>
-          <CircularProgress 
-            progress={workoutPct} 
-            label="WORKOUT" 
-            value={`${workoutPct}%`} 
-            gradientId="workoutGradient"
-            gradientStops={[{ offset: 0, color: '#6366F1' }, { offset: 100, color: '#8B5CF6' }]}
-          />
-          <CircularProgress 
-            progress={macroPct} 
-            label="KCAL TARGET" 
-            value="1800" 
-            gradientId="macroGradient"
-            gradientStops={[{ offset: 0, color: '#F59E0B' }, { offset: 100, color: '#F97316' }]}
-          />
+        <div className="progress-rings" aria-label="Progress overview" style={{ gap: '24px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <DualProgressRing workoutPct={workoutPct} kcalPct={macroPct} kcalTarget={1800} />
           <CircularProgress 
             progress={streakDisplayPct} 
             label="STREAK" 
@@ -1294,6 +1799,8 @@ export default function App() {
         </div>
       </div>
 
+      <MemberMealRecipes />
+
       <div className="card glass-card attendance-card border-glow">
         <h3 className="card-title">My Attendance</h3>
         <div className="att-streak">Current Streak: <span className="streak-num">{attendance.length} days</span></div>
@@ -1310,24 +1817,7 @@ export default function App() {
       <div className="card glass-card events-payments-card border-glow">
         <h3 className="card-title">Events &amp; Payments</h3>
         <div className="event-pay-list">
-          <div className="ep-section">
-            <div className="ep-title">Upcoming Events</div>
-            {mock.events.map(e => (
-              <div key={e.event_id} className="ep-item glass-card border-glow">
-                <div>
-                  <div className="ep-name">{e.title}</div>
-                  <div className="ep-meta">{e.event_date} &bull; ₹{Number(e.fee).toLocaleString('en-IN')}</div>
-                </div>
-                <button 
-                  className={`btn-reg ${eventReg[e.event_id] ? 'registered' : ''}`}
-                  onClick={() => toggleEvent(e.event_id)}
-                  disabled={eventReg[e.event_id]}
-                >
-                  {eventReg[e.event_id] ? 'Registered ✓' : 'Register'}
-                </button>
-              </div>
-            ))}
-          </div>
+          <MemberActivities joinedEvents={eventReg} onToggleEvent={toggleEvent} />
           <div className="ep-section">
             <div className="ep-title">Invoice History</div>
             {mock.Payment.map(p => (
