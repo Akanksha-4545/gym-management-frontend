@@ -153,8 +153,13 @@ export default function LandingPage({
   onOpenBmi,
   roleTab,
   onRoleTabChange,
+  theme,
+  onToggleTheme,
 }) {
   const [internalRole, setInternalRole] = useState('member')
+  const [internalTheme, setInternalTheme] = useState(
+    () => (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || 'dark'
+  )
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -163,6 +168,18 @@ export default function LandingPage({
 
   const role = roleTab ?? internalRole
   const isMember = role !== 'staff'
+  const currentTheme = theme ?? internalTheme
+
+  const handleToggleTheme = () => {
+    if (onToggleTheme) {
+      onToggleTheme()
+    } else {
+      const next = currentTheme === 'dark' ? 'light' : 'dark'
+      setInternalTheme(next)
+      document.documentElement.setAttribute('data-theme', next)
+      localStorage.setItem('clubos-theme', next)
+    }
+  }
 
   const setRole = (next) => {
     setInternalRole(next)
@@ -193,11 +210,11 @@ export default function LandingPage({
 
   const bmiModal =
     !onOpenBmi && internalBmiOpen ? (
-      <BmiCalculatorModal open={internalBmiOpen} onClose={() => setInternalBmiOpen(false)} />
+      <BmiCalculatorModal open={internalBmiOpen} onClose={() => setInternalBmiOpen(false)} theme={currentTheme} onToggleTheme={handleToggleTheme} />
     ) : null
 
   return (
-    <div className="apex-landing">
+    <div className="apex-landing" data-theme={currentTheme}>
       <style>{LANDING_CSS}</style>
 
       <header className="apex-nav">
@@ -220,6 +237,14 @@ export default function LandingPage({
         </nav>
 
         <div className="apex-nav-actions">
+          <button
+            type="button"
+            className="apex-btn apex-btn-ghost apex-theme-toggle"
+            onClick={handleToggleTheme}
+            aria-label={currentTheme === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode'}
+          >
+            {currentTheme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+          </button>
           <button type="button" className="apex-btn apex-btn-ghost" onClick={handleOpenBmi}>
             Calculate BMI &amp; Macros
           </button>
@@ -794,5 +819,100 @@ const LANDING_CSS = `
   .apex-architecture { grid-template-columns: 1fr; }
   .apex-footer-grid { grid-template-columns: 1fr; }
   .apex-login-card { padding: 20px; }
+}
+.apex-theme-toggle {
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  border-radius: 999px;
+}
+[data-theme="light"] .apex-landing {
+  background: #F4F6FA;
+  color: #0F172A;
+}
+[data-theme="light"] .apex-nav {
+  background: rgba(255,255,255,0.92);
+  border-bottom: 1px solid #E2E8F0;
+}
+[data-theme="light"] .apex-brand-text small,
+[data-theme="light"] .apex-nav-links,
+[data-theme="light"] .apex-lede,
+[data-theme="light"] .apex-section-head p:not(.apex-section-kicker),
+[data-theme="light"] .apex-login-head p,
+[data-theme="light"] .apex-hours-line,
+[data-theme="light"] .apex-plan-blurb,
+[data-theme="light"] .apex-plan li,
+[data-theme="light"] .apex-arch-card p,
+[data-theme="light"] .apex-telemetry-cell dt,
+[data-theme="light"] .apex-demo-note,
+[data-theme="light"] .apex-footer p {
+  color: #475569;
+}
+[data-theme="light"] .apex-headline,
+[data-theme="light"] .apex-section-head h2,
+[data-theme="light"] .apex-login-head h2,
+[data-theme="light"] .apex-plan h3,
+[data-theme="light"] .apex-arch-card h3,
+[data-theme="light"] .apex-telemetry-cell dd,
+[data-theme="light"] .apex-brand-text strong {
+  color: #0F172A;
+}
+[data-theme="light"] .apex-plan-featured .apex-plan-price strong { color: #10B981; }
+[data-theme="light"] .apex-telemetry,
+[data-theme="light"] .apex-login-card,
+[data-theme="light"] .apex-plan,
+[data-theme="light"] .apex-arch-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+[data-theme="light"] .apex-plan-featured { border: 1px solid #6366F1; }
+[data-theme="light"] .apex-nav-links a:hover { color: #0F172A; }
+[data-theme="light"] .apex-telemetry-cell { border-left-color: #E2E8F0; }
+[data-theme="light"] .apex-telemetry-title { color: #0F172A; }
+[data-theme="light"] .apex-segmented {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+}
+[data-theme="light"] .apex-segmented button { color: #475569; }
+[data-theme="light"] .apex-segmented button.active { background: #6366F1; color: #FFFFFF; }
+[data-theme="light"] .apex-login-form label { color: #0F172A; }
+[data-theme="light"] .apex-field {
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+}
+[data-theme="light"] .apex-field input { color: #0F172A; }
+[data-theme="light"] .apex-field input::placeholder { color: #475569; }
+[data-theme="light"] .apex-password-toggle { color: #475569; }
+[data-theme="light"] .apex-btn-ghost {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  color: #0F172A;
+}
+[data-theme="light"] .apex-btn-demo {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  color: #0F172A;
+}
+[data-theme="light"] .apex-plan .apex-btn {
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  color: #0F172A;
+}
+[data-theme="light"] .apex-plan-featured .apex-btn { background: #6366F1; border-color: #6366F1; color: #FFFFFF; }
+[data-theme="light"] .apex-demo { border-top: 1px solid #E2E8F0; }
+[data-theme="light"] .apex-floor { border: 1px solid #E2E8F0; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05); }
+[data-theme="light"] .apex-floor-body h3 { color: #FFFFFF; }
+[data-theme="light"] .apex-floor-body > p { color: #E2E8F0; }
+[data-theme="light"] .apex-footer {
+  background: #FFFFFF;
+  border-top: 1px solid #E2E8F0;
+}
+[data-theme="light"] .apex-footer h3 { color: #0F172A; }
+[data-theme="light"] .apex-contact-link,
+[data-theme="light"] .apex-footer-link { color: #0F172A; }
+[data-theme="light"] .apex-footer-bottom {
+  border-top: 1px solid #E2E8F0;
+  color: #475569;
 }
 `

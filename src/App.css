@@ -1094,6 +1094,9 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex: 1;
+  max-width: 340px;
+  min-width: 180px;
   background: var(--bg-elevated);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
@@ -1112,8 +1115,29 @@ body {
   color: var(--fg-primary);
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 0.85rem;
-  width: 220px;
+  flex: 1;
+  min-width: 0;
+  width: auto;
 }
+
+.search-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0;
+}
+
+.search-clear-btn:hover { color: var(--fg-primary); background: var(--bg-card); }
 
 .mode-pill {
   display: flex;
@@ -1146,7 +1170,33 @@ body {
   pointer-events: none;
 }
 
-.role-switch { display: flex; gap: 0.5rem; }
+.role-switch { display: flex; gap: 0.5rem; flex-shrink: 0; }
+
+/* Staff header anti-clipping: badge + role buttons never shrink or wrap */
+.header-right .search-box {
+  flex: 1;
+  max-width: 340px;
+  min-width: 180px;
+}
+
+.mock-badge,
+.mode-pill.mock {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 7px 14px;
+}
+
+.mode-pill {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.role-switch .btn-ghost,
+.role-switch .btn-primary {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 7px 14px;
+}
 
 .profile-badge {
   width: 38px;
@@ -1379,6 +1429,90 @@ tbody tr:hover { background: rgba(99, 102, 241, 0.04); }
 .filter-pills button { background: var(--bg-elevated); border: 1px solid var(--glass-border); padding: 0.35rem 0.7rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; color: var(--fg-secondary); cursor: pointer; text-transform: capitalize; font-family: 'Plus Jakarta Sans', sans-serif; transition: all var(--transition-base); }
 .filter-pills button.active { background: var(--primary-gradient); border-color: transparent; color: #fff; }
 .filter-pills button:hover:not(.active) { border-color: var(--border-focus); color: var(--cyan); }
+
+/* Live Search Results Panel (Staff Dashboard overview) */
+.live-search-panel { margin: 0; }
+
+.live-search-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.live-search-subhead {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  margin: 0 0 0.65rem;
+}
+
+.live-search-modules { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+
+.live-search-module-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--glass-border);
+  color: var(--fg-primary);
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  transition: all var(--transition-base);
+}
+
+.live-search-module-btn:hover { border-color: var(--border-focus); transform: translateY(-1px); }
+
+.live-search-records { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.live-search-record {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+  background: var(--bg-elevated);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  color: var(--fg-primary);
+  padding: 0.7rem 0.9rem;
+  cursor: pointer;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.88rem;
+  transition: all var(--transition-base);
+}
+
+.live-search-record:hover { border-color: var(--border-focus); transform: translateX(2px); }
+
+.module-badge { flex-shrink: 0; white-space: nowrap; }
+
+.live-search-empty { color: var(--fg-secondary); font-size: 0.9rem; margin: 0; }
+
+/* Empty table state */
+.no-results-card {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  border: 1px dashed var(--glass-border);
+  border-radius: var(--radius-lg);
+}
+
+.no-results-card h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.05rem;
+  margin: 0 0 0.5rem;
+}
+
+.no-results-card p { color: var(--fg-secondary); font-size: 0.9rem; margin: 0 0 1.25rem; }
 
 /* ==========================================================================
    STAFF HERO STRIP - GYM PHOTOGRAPHY
@@ -1781,3 +1915,192 @@ tbody tr:hover { background: rgba(99, 102, 241, 0.04); }
   .staff-hero-strip { aspect-ratio: 16 / 3; max-height: 120px; }
   .member-hero-banner { aspect-ratio: 16 / 4; max-height: 160px; }
 }
+
+/* ==========================================================================
+   THEME TOGGLE + LIGHT MODE ([data-theme="light"])
+   Dark remains the default (:root above / [data-theme="dark"]).
+   ========================================================================== */
+
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--bg-elevated);
+  color: var(--fg-primary);
+  border: 1px solid var(--glass-border);
+  transition: all var(--transition-base);
+}
+
+.theme-toggle-btn:hover { border-color: var(--border-focus); transform: translateY(-1px); }
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-deep: #F4F6FA;
+  --bg-elevated: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --fg-primary: #0F172A;
+  --fg-secondary: #475569;
+  --fg-muted: #475569;
+  --border-subtle: #E2E8F0;
+  --glass-bg: #FFFFFF;
+  --glass-border: #E2E8F0;
+  --shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] body,
+[data-theme="light"] #root {
+  background-color: #F4F6FA;
+  color: #0F172A;
+}
+
+:root[data-theme="light"] { background-color: #F4F6FA; }
+
+[data-theme="light"] .app,
+[data-theme="light"] .landing,
+[data-theme="light"] .main-wrap,
+[data-theme="light"] .app-wrap {
+  background-color: #F4F6FA;
+  color: #0F172A;
+}
+
+[data-theme="light"] .sidebar,
+[data-theme="light"] .header,
+[data-theme="light"] .member-header,
+[data-theme="light"] .card,
+[data-theme="light"] .glass-card,
+[data-theme="light"] .kpi-card,
+[data-theme="light"] .table-wrap,
+[data-theme="light"] .modal,
+[data-theme="light"] .toast,
+[data-theme="light"] .plan-item,
+[data-theme="light"] .ep-item,
+[data-theme="light"] .coach-card,
+[data-theme="light"] .tier-card,
+[data-theme="light"] .live-search-record,
+[data-theme="light"] .no-results-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .sidebar { border: none; border-right: 1px solid #E2E8F0; }
+[data-theme="light"] .header { border: none; border-bottom: 1px solid #E2E8F0; }
+[data-theme="light"] .member-header { border: 1px solid #E2E8F0; }
+[data-theme="light"] .modal-header,
+[data-theme="light"] .modal-actions { border-color: #E2E8F0; }
+
+/* Text: most dashboard components already read var(--fg-*), which the
+   [data-theme="light"] variable block above remaps. These cover the
+   remaining hardcoded light-on-dark text outside image overlays. */
+[data-theme="light"] .page-title,
+[data-theme="light"] .member-page-title,
+[data-theme="light"] .card-title,
+[data-theme="light"] .kpi-label,
+[data-theme="light"] .kpi-value,
+[data-theme="light"] .member-greeting,
+[data-theme="light"] .plan-name,
+[data-theme="light"] .plan-item-title,
+[data-theme="light"] .plan-half-title,
+[data-theme="light"] .tl-title,
+[data-theme="light"] .ep-name,
+[data-theme="light"] .coach-name,
+[data-theme="light"] .tier-name,
+[data-theme="light"] .brand-name,
+[data-theme="light"] .modal h2,
+[data-theme="light"] .field-label {
+  color: #0F172A;
+}
+
+[data-theme="light"] .card-sub,
+[data-theme="light"] .kpi-trend,
+[data-theme="light"] .tl-sub,
+[data-theme="light"] .ep-meta,
+[data-theme="light"] .plan-dates,
+[data-theme="light"] .plan-item-meta,
+[data-theme="light"] .progress-note,
+[data-theme="light"] .member-id,
+[data-theme="light"] .breadcrumb,
+[data-theme="light"] .brand-sub,
+[data-theme="light"] .nav-label,
+[data-theme="light"] .modal-sub,
+[data-theme="light"] .live-search-empty,
+[data-theme="light"] .no-results-card p {
+  color: #475569;
+}
+
+/* Inputs, search boxes and table surfaces */
+[data-theme="light"] .input,
+[data-theme="light"] .search-box,
+[data-theme="light"] select,
+[data-theme="light"] .modal-fields input,
+[data-theme="light"] .filter-pills button,
+[data-theme="light"] .live-search-module-btn {
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  color: #0F172A;
+}
+
+[data-theme="light"] .input::placeholder,
+[data-theme="light"] input::placeholder {
+  color: #475569;
+}
+
+[data-theme="light"] th {
+  background: #F8FAFC;
+  color: #475569;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+[data-theme="light"] td {
+  color: #0F172A;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+[data-theme="light"] tbody tr:hover,
+[data-theme="light"] .table-row:hover {
+  background: #F8FAFC;
+}
+
+[data-theme="light"] .btn-ghost {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  color: #0F172A;
+}
+
+[data-theme="light"] .mode-pill {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  color: #475569;
+}
+
+[data-theme="light"] .mode-pill.mock { color: #6366F1; }
+[data-theme="light"] .mode-pill.live { color: #10B981; }
+
+[data-theme="light"] .theme-toggle-btn {
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  color: #0F172A;
+}
+
+[data-theme="light"] .nav-item { color: #475569; }
+[data-theme="light"] .nav-item:hover,
+[data-theme="light"] .nav-item.active { background: #F8FAFC; color: #0F172A; }
+
+/* Hero image overlays stay darkened in both modes so their white
+   headline text (Staff .hero-title.s, zone cards) remains legible:
+   .hero-banner, .staff-hero-strip and .zone-card rules are untouched. */

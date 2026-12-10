@@ -69,7 +69,27 @@ const TABLES = {
   plan_features: { title: 'Plan Features', data: mock.plan_features, cols: ['feature_id','plan_id','feature_description'] },
   trainer_specializations: { title: 'Trainer Specializations', data: mock.trainer_specializations, cols: ['spec_id','trainer_id','specialization'] },
   workout_plan_exercises: { title: 'Workout Plan Exercises', data: mock.workout_plan_exercises, cols: ['w_ex_id','wplan_id','exercise_name','sets_reps'] },
+  payments: { title: 'Payments', data: mock.Payment, cols: ['payment_id','mem_sub_id','amount','pay_mode','pay_date','status'] },
 }
+
+const MODULE_OPTIONS = (() => {
+  const byId = new Map()
+  NAV.forEach(group => group.items.forEach(item => {
+    if (item.id !== 'dashboard') byId.set(item.id, { id: item.id, title: item.label })
+  }))
+  Object.entries(TABLES).forEach(([id, def]) => {
+    if (!byId.has(id)) byId.set(id, { id, title: def.title })
+  })
+  return [...byId.values()]
+})()
+
+const SEARCH_RECORD_SOURCES = [
+  { id: 'members', title: 'Members', data: mock.members, getLabel: (r) => r.full_name || `Member #${r.member_id}` },
+  { id: 'trainers', title: 'Trainers', data: mock.trainers, getLabel: (r) => r.trainer_name || `Trainer #${r.trainer_id}` },
+  { id: 'payments', title: 'Payments', data: mock.Payment, getLabel: (r) => `Payment #${r.payment_id} — ₹${Number(r.amount).toLocaleString('en-IN')} · ${r.status}` },
+  { id: 'equipment', title: 'Equipment', data: mock.equipment, getLabel: (r) => r.equip_name || `Equipment #${r.equip_id}` },
+  { id: 'events', title: 'Events', data: mock.events, getLabel: (r) => r.title || `Event #${r.event_id}` },
+]
 
 const STATUS_COLORS = { 
   active: '#10B981', paid: '#10B981', working: '#10B981', completed: '#10B981', 
@@ -649,10 +669,19 @@ function PlanDistribution() {
 }
 
 export default function App() {
+  const [theme, setTheme] = useState(() => localStorage.getItem('clubos-theme') || 'dark')
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    localStorage.setItem('clubos-theme', theme)
+  }, [theme])
+
+  const onToggleTheme = () => setTheme(prev => prev === 'dark' ? 'light' : 'dark')
+
   const [auth, setAuth] = useState(null)
   const [roleTab, setRoleTab] = useState('member')
   const [view, setView] = useState('dashboard')
-  const [query, setQuery] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [modal, setModal] = useState(null)
   const [drawer, setDrawer] = useState(false)
@@ -680,13 +709,30 @@ export default function App() {
   const currentMember = mock.members[0]
   const t = TABLES[view]
   const statusCol = t ? t.cols.find(c => c.toLowerCase().includes('status')) : null
+  const trimmedSearch = searchQuery.trim()
+  const searchTerm = trimmedSearch.toLowerCase()
   const filtered = t ? t.data.filter(r => {
-    const matchQ = Object.values(r).some(v => String(v ?? '').toLowerCase().includes(query.toLowerCase()))
+    const matchQ = !searchTerm || Object.values(r).some(v => String(v ?? '').toLowerCase().includes(searchTerm))
     const matchF = filter === 'all' || !statusCol || String(r[statusCol]).toLowerCase() === filter.toLowerCase()
     return matchQ && matchF
   }) : []
 
-  const go = (id) => { setView(id); setQuery(''); setFilter('all'); setDrawer(false) }
+  const showLiveSearch = view === 'dashboard' && searchQuery.trim() !== ''
+  const matchedModules = showLiveSearch
+    ? MODULE_OPTIONS.filter(m => m.title.toLowerCase().includes(searchTerm) || m.id.toLowerCase().includes(searchTerm))
+    : []
+  const matchedRecords = showLiveSearch
+    ? SEARCH_RECORD_SOURCES.flatMap(source =>
+        source.data
+          .filter(row => Object.values(row).some(v => String(v ?? '').toLowerCase().includes(searchTerm)))
+          .map(row => ({ source, row, label: source.getLabel(row) }))
+      )
+    : []
+
+  const clearSearch = () => { setSearchQuery(''); setFilter('all') }
+  const goToSearchRecord = (id) => { setView(id); setFilter('all'); setDrawer(false) }
+
+  const go = (id) => { setView(id); setSearchQuery(''); setFilter('all'); setDrawer(false) }
   const login = (role) => { setAuth(role); setView('dashboard'); setDrawer(false) }
 
   const handleQuickCheckIn = () => {
@@ -737,8 +783,10 @@ export default function App() {
         onRoleTabChange={setRoleTab}
         onLogin={login}
         onOpenBmi={() => setBmiOpen(true)}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
       />
-      {bmiOpen && <BmiCalculatorModal open={bmiOpen} onClose={() => setBmiOpen(false)} />}
+      {bmiOpen && <BmiCalculatorModal open={bmiOpen} onClose={() => setBmiOpen(false)} theme={theme} onToggleTheme={onToggleTheme} />}
       <Toast toasts={toasts} onDismiss={dismissToast} />
     </>
   )
@@ -755,11 +803,22 @@ export default function App() {
       </div>
       <div className="header-right">
         <div className="search-box">
-          <Search size={16} /><input placeholder="Search this module..." value={query} onChange={e => setQuery(e.target.value)} />
+          <Search size={16} /><input placeholder="Search this module..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+          {searchQuery && (
+            <button type="button" className="search-clear-btn" onClick={clearSearch} aria-label="Clear search">×</button>
+          )}
         </div>
-        <div className={`mode-pill ${USE_MOCK_DATA ? 'mock' : 'live'} pulse-dot`}>
+        <div className={`mode-pill mock-badge ${USE_MOCK_DATA ? 'mock' : 'live'} pulse-dot`}>
           <span className="dot pulse-ring" /> {USE_MOCK_DATA ? 'Mock Mode' : 'API Ready'}
         </div>
+        <button
+          type="button"
+          className="theme-toggle-btn"
+          onClick={onToggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode'}
+        >
+          {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+        </button>
         <div className="role-switch">
           <button className="btn-ghost sm" onClick={() => setAuth(isStaff ? 'member' : 'staff')}>Switch Role</button>
           <button className="btn-primary" onClick={() => setAuth(null)}>Logout</button>
@@ -777,6 +836,14 @@ export default function App() {
         <div className={`mode-pill ${USE_MOCK_DATA ? 'mock' : 'live'} pulse-dot`}>
           <span className="dot pulse-ring" /> {USE_MOCK_DATA ? 'Mock Mode' : 'API Ready'}
         </div>
+        <button
+          type="button"
+          className="theme-toggle-btn"
+          onClick={onToggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode'}
+        >
+          {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+        </button>
         <div className="profile-badge avatar avatar-md">{currentMember.full_name.split(' ').map(w => w[0]).join('')}</div>
         <button className="btn-primary sm" onClick={() => setAuth(null)}>Logout</button>
       </div>
@@ -824,6 +891,61 @@ export default function App() {
               </div>
             </div>
           </section>
+
+          {showLiveSearch && (
+            <section className="card glass-card border-glow live-search-panel" aria-label="Live Search Results">
+              <div className="live-search-head">
+                <div>
+                  <h3 className="card-title">Live Search Results</h3>
+                  <p className="card-sub">
+                    {matchedModules.length} matching module{matchedModules.length === 1 ? '' : 's'} · {matchedRecords.length} matching record{matchedRecords.length === 1 ? '' : 's'} for &ldquo;{trimmedSearch}&rdquo;
+                  </p>
+                </div>
+                <button type="button" className="btn-ghost sm" onClick={clearSearch}>Clear Search</button>
+              </div>
+
+              {matchedModules.length > 0 && (
+                <>
+                  <h4 className="live-search-subhead">Modules</h4>
+                  <div className="live-search-modules">
+                    {matchedModules.map(m => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className="live-search-module-btn"
+                        onClick={() => go(m.id)}
+                      >
+                        {m.title} <ChevronRight size={14} />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {matchedRecords.length > 0 && (
+                <>
+                  <h4 className="live-search-subhead">Records</h4>
+                  <div className="live-search-records">
+                    {matchedRecords.map((record, i) => (
+                      <button
+                        key={`${record.source.id}-${i}`}
+                        type="button"
+                        className="live-search-record"
+                        onClick={() => goToSearchRecord(record.source.id)}
+                      >
+                        <span>{record.label}</span>
+                        <span className="badge module-badge">{record.source.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {matchedModules.length === 0 && matchedRecords.length === 0 && (
+                <p className="live-search-empty">No modules or records match &ldquo;{trimmedSearch}&rdquo;. Try a member name, trainer, equipment, event or payment term.</p>
+              )}
+            </section>
+          )}
 
           <div className="kpi-row">
             <KPICard 
@@ -938,11 +1060,14 @@ export default function App() {
           <div className="card-header">
             <div>
               <h3 className="card-title">{t.title}</h3>
-              <p className="card-sub">{filtered.length} records</p>
+              <p className="card-sub">Showing {filtered.length} of {t.data.length} records</p>
             </div>
             <div className="table-actions">
               <div className="search-box">
-                <Search size={16} /><input placeholder="Search..." value={query} onChange={e => setQuery(e.target.value)} />
+                <Search size={16} /><input placeholder="Search..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+                {searchQuery && (
+                  <button type="button" className="search-clear-btn" onClick={clearSearch} aria-label="Clear search">×</button>
+                )}
               </div>
               <button className="btn-ghost sm" onClick={() => {
                 const cols = t.cols
@@ -967,6 +1092,15 @@ export default function App() {
               }}><Plus size={16} /> Add</button>
             </div>
           </div>
+          {filtered.length === 0 ? (
+            <div className="no-results-card">
+              <h3>No matching records found</h3>
+              <p>
+                No records match {trimmedSearch ? <>&ldquo;{trimmedSearch}&rdquo;</> : 'the active filters'} in {t.title}. Try a different search term.
+              </p>
+              <button type="button" className="btn-primary" onClick={clearSearch}>Clear Search</button>
+            </div>
+          ) : (
           <div className="table-wrap">
             <table>
               <thead><tr>{t.cols.map(c => <th key={c}>{c}</th>)}<th></th></tr></thead>
@@ -991,6 +1125,7 @@ export default function App() {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       )}
     </main>
@@ -1250,7 +1385,7 @@ export default function App() {
           </div>
         </div>
       )}
-      {bmiOpen && <BmiCalculatorModal open={bmiOpen} onClose={() => setBmiOpen(false)} />}
+      {bmiOpen && <BmiCalculatorModal open={bmiOpen} onClose={() => setBmiOpen(false)} theme={theme} onToggleTheme={onToggleTheme} />}
       {qrOpen && (
         <div className="modal-backdrop" onClick={() => setQrOpen(false)}>
           <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 320, textAlign: 'center' }}>
