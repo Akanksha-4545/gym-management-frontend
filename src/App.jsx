@@ -472,10 +472,10 @@ function WeeklyChart() {
    Zone Card Component (Explore Our Zones)
    ========================================================================== */
 const ZONE_IMAGES = {
-  strength: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80',
-  cardio: 'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?auto=format&fit=crop&w=800&q=80',
-  pool: 'https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=800&q=80',
-  yoga: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=800&q=80',
+  strength: 'https://images.pexels.com/photos/841130/pexels-photo-841130.jpeg?auto=compress&cs=tinysrgb&w=800',
+  cardio: 'https://images.pexels.com/photos/1954524/pexels-photo-1954524.jpeg?auto=compress&cs=tinysrgb&w=800',
+  pool: 'https://images.pexels.com/photos/261185/pexels-photo-261185.jpeg?auto=compress&cs=tinysrgb&w=800',
+  yoga: 'https://images.pexels.com/photos/3822622/pexels-photo-3822622.jpeg?auto=compress&cs=tinysrgb&w=800',
 }
 
 const ZONE_ICONS = {
@@ -503,7 +503,7 @@ function ZoneCard({ zone, isActive, onClick }) {
       aria-pressed={isActive}
       aria-label={zone.label}
     >
-      <img src={image} alt={zone.label} loading="lazy" />
+      <img src={image} alt={zone.label} loading="lazy" onError={(e)=>{e.currentTarget.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E'}} />
       <div className="zone-card-content">
         <div className="zone-icon" style={{ background: `linear-gradient(135deg, ${zone.color}, ${zone.color}CC)` }}>
           <Icon size={20} color="#090D16" />
@@ -575,10 +575,11 @@ function StaffHeroStrip() {
   return (
     <div className="staff-hero-strip">
       <img 
-        src="https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=1600&q=80" 
+        src="https://images.pexels.com/photos/1552242/pexels-photo-1552242.jpeg?auto=compress&cs=tinysrgb&w=1600" 
         alt="Gym club" 
         className="staff-hero-image"
         loading="eager"
+      onError={(e)=>{e.currentTarget.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E'}}
       />
       <div className="staff-hero-overlay">
         <div className="staff-hero-gradient"></div>
@@ -1161,9 +1162,10 @@ export default function App() {
                   >
                     {/* Workout thumbnail image */}
                     <img 
-                      src="https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=600&q=80" 
+                      src="https://images.pexels.com/photos/841130/pexels-photo-841130.jpeg?auto=compress&cs=tinysrgb&w=800" 
                       alt="Workout" 
                       className="plan-thumb"
+                      onError={(e)=>{e.currentTarget.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E'}}
                       style={{
                         position: 'absolute',
                         inset: 0,
@@ -1212,9 +1214,10 @@ export default function App() {
                   >
                     {/* Diet thumbnail image */}
                     <img 
-                      src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=600&q=80" 
+                      src="https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=800" 
                       alt="Healthy meal" 
                       className="plan-thumb"
+                      onError={(e)=>{e.currentTarget.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E'}}
                       style={{
                         position: 'absolute',
                         inset: 0,
@@ -1338,3 +1341,7 @@ export default function App() {
     </div>
   )
 }
+
+
+
+
