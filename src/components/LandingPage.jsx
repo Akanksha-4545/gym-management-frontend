@@ -291,8 +291,9 @@ export default function LandingPage({
 
   const handleSignIn = (e) => {
     e.preventDefault()
-    const handler = role === 'member' ? 'member' : 'staff'
-    if (onLogin) onLogin(handler)
+    // Pass the exact role key into App.jsx on sign-in
+    const exactRole = role === 'head-trainer' ? 'trainer' : role
+    if (onLogin) onLogin(exactRole)
   }
 
   const fillDemo = (demoRole) => {
@@ -1034,8 +1035,8 @@ const LANDING_CSS = `
 }
 .apex-lede { color: #CBD5E1; font-size: 1.15rem; line-height: 1.7; max-width: 58ch; margin: 0; }
 .apex-hero-cta { display: flex; flex-wrap: wrap; gap: 14px; margin: 36px 0 40px; }
-.apex-telemetry-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0;
+.apex-telemetry-bar, .apex-telemetry-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; max-width: 820px; gap: 16px; align-items: center;
   background: rgba(17,24,39,0.88); border: 1px solid rgba(255,255,255,0.08);
   border-radius: 16px; padding: 16px 20px; backdrop-filter: blur(12px);
 }
@@ -1407,8 +1408,9 @@ const LANDING_CSS = `
   .apex-hero { min-height: 640px; border-radius: 0 0 24px 24px; }
   .apex-headline { max-width: 18ch; }
 }
-@media (max-width: 640px) {
-  .apex-tiers-grid { grid-template-columns: 1fr; }
+@media (max-width: 600px) {
+  .apex-telemetry-bar, .apex-telemetry-grid { grid-template-columns: 1fr; }
+}
   .apex-floors-grid { grid-template-columns: 1fr; }
   .apex-opt-grid-4 { grid-template-columns: 1fr; }
   .apex-opt-grid-2 { grid-template-columns: 1fr; }

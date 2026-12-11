@@ -312,7 +312,20 @@ body {
   border-radius: var(--radius-md);
 }
 
-/* ---------- Form Elements ---------- */
+.theme-toggle-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #F8FAFC;
+  border-radius: 999px;
+  padding: 7px 14px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+[data-theme="light"] .theme-toggle-btn {
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+  color: #0F172A;
+}
 .field-label {
   display: block;
   font-family: 'Space Grotesk', sans-serif;
@@ -1417,6 +1430,7 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1.25rem;
+  align-items: start;
 }
 
 /* Plan Distribution Bars */
@@ -1614,7 +1628,7 @@ tbody tr:hover { background: rgba(99, 102, 241, 0.04); }
   grid-column: 1 / -1;
   padding: 1.5rem;
   background: 
-    linear-gradient(90deg, rgba(9, 13, 22, 0.82) 0%, rgba(9, 13, 22, 0.45) 60%, rgba(9, 13, 22, 0.72) 100%),
+    linear-gradient(90deg, rgba(9, 13, 22, 0.80) 0%, rgba(9, 13, 22, 0.42) 55%, rgba(9, 13, 22, 0.72) 100%),
     url('https://images.pexels.com/photos/841130/pexels-photo-841130.jpeg?auto=compress&cs=tinysrgb&w=1400') center/cover no-repeat;
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -2508,6 +2522,440 @@ tbody tr:hover { background: rgba(99, 102, 241, 0.04); }
 /* Chart axis labels in light mode */
 [data-theme="light"] .chart-axis text {
   fill: #475569;
+}
+
+/* ==========================================================================
+   HEAD TRAINER & CLUB NUTRITIONIST DASHBOARDS
+   ========================================================================== */
+
+/* Animations */
+@keyframes pulseBeacon {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+  50% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+}
+@keyframes pulseBeaconBusy {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6); }
+  50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+}
+@keyframes donutDash {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Role badges in header */
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 1px solid;
+  margin-bottom: 6px;
+}
+.role-badge-trainer {
+  color: #EF4444;
+  border-color: rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.1);
+}
+.role-badge-nutritionist {
+  color: #10B981;
+  border-color: rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+/* ---------- Trainer Hero ---------- */
+.trainer-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--glass-border);
+  background: var(--bg-elevated);
+  margin-bottom: 1.25rem;
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  animation: fadeUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.trainer-hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+  filter: brightness(0.55);
+  transition: transform 0.8s ease;
+}
+.trainer-hero:hover .trainer-hero-img {
+  transform: scale(1.03);
+}
+.trainer-hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    radial-gradient(ellipse 60% 50% at 0% 0%, rgba(239, 68, 68, 0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 100% 100%, rgba(16, 185, 129, 0.1) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(9, 13, 22, 0.85) 0%, rgba(9, 13, 22, 0.45) 55%, rgba(9, 13, 22, 0.8) 100%);
+  pointer-events: none;
+}
+.trainer-hero-content {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.trainer-hero-kicker {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.65rem;
+  letter-spacing: 0.25em;
+  color: #F59E0B;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.trainer-hero-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: var(--fg-primary);
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.trainer-hero-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+/* ---------- Nutritionist Hero ---------- */
+.nutritionist-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--glass-border);
+  background: var(--bg-elevated);
+  margin-bottom: 1.25rem;
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  animation: fadeUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.nutritionist-hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+  filter: brightness(0.6);
+  transition: transform 0.8s ease;
+}
+.nutritionist-hero:hover .nutritionist-hero-img {
+  transform: scale(1.03);
+}
+.nutritionist-hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    radial-gradient(ellipse 60% 50% at 0% 0%, rgba(16, 185, 129, 0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 100% 100%, rgba(245, 158, 11, 0.12) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(9, 13, 22, 0.85) 0%, rgba(9, 13, 22, 0.45) 55%, rgba(9, 13, 22, 0.8) 100%);
+  pointer-events: none;
+}
+.nutritionist-hero-content {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.nutritionist-hero-kicker {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.65rem;
+  letter-spacing: 0.25em;
+  color: #34D399;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.nutritionist-hero-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: var(--fg-primary);
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.nutritionist-hero-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+/* ---------- Chart cards ---------- */
+.trainer-chart-card {
+  min-height: 320px;
+}
+
+/* ---------- Floor Zone Capacity ---------- */
+.zone-capacity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.zone-capacity-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-base);
+}
+.zone-capacity-row:hover {
+  border-color: rgba(99, 102, 241, 0.25);
+  transform: translateX(4px);
+}
+.zone-beacon {
+  flex-shrink: 0;
+}
+.zone-beacon-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.zone-beacon-dot.live {
+  background: #10B981;
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
+  animation: pulseBeacon 2s ease-out infinite;
+}
+.zone-beacon-dot.busy {
+  background: #F59E0B;
+  box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6);
+  animation: pulseBeaconBusy 2s ease-out infinite;
+}
+.zone-capacity-bar-wrap {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.1);
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.08);
+}
+.zone-capacity-bar-track {
+  position: absolute;
+  inset: 0;
+  background: rgba(148, 163, 184, 0.1);
+  border-radius: 999px;
+}
+.zone-capacity-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+}
+
+/* ---------- Athlete Roster ---------- */
+.roster-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+}
+.roster-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: 0.8rem;
+}
+.roster-table th,
+.roster-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  text-align: left;
+  color: var(--fg-primary);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  white-space: nowrap;
+}
+.roster-table th {
+  background: var(--bg-elevated);
+  color: var(--fg-muted);
+  font-weight: 600;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-family: 'Space Grotesk', sans-serif;
+}
+.roster-table tbody tr {
+  transition: all var(--transition-fast);
+}
+.roster-table tbody tr:hover {
+  background: rgba(99, 102, 241, 0.04);
+}
+.roster-name {
+  font-weight: 700;
+  color: var(--fg-primary);
+  font-size: 0.88rem;
+}
+.roster-meta {
+  font-size: 0.72rem;
+  color: var(--fg-muted);
+}
+.roster-plan {
+  min-width: 0;
+}
+.roster-plan-title {
+  font-weight: 700;
+  color: var(--fg-primary);
+  font-size: 0.85rem;
+}
+.roster-plan-level {
+  font-size: 0.72rem;
+  color: var(--fg-secondary);
+  margin-top: 2px;
+}
+.roster-plan-none {
+  font-size: 0.78rem;
+  color: var(--fg-muted);
+  font-style: italic;
+}
+.roster-goal {
+  font-size: 0.72rem;
+}
+.roster-streak {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  color: var(--cyan);
+  font-size: 0.85rem;
+}
+.roster-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.roster-select {
+  background: var(--bg-elevated);
+  border: 1px solid var(--glass-border);
+  color: var(--fg-primary);
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius-md);
+  font-size: 0.75rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  cursor: pointer;
+  min-width: 130px;
+  transition: all var(--transition-base);
+}
+.roster-select:focus {
+  border-color: var(--border-focus);
+  outline: none;
+}
+
+/* ---------- Compliance List ---------- */
+.compliance-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+}
+.compliance-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: 0.8rem;
+}
+.compliance-table th,
+.compliance-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  text-align: left;
+  color: var(--fg-primary);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  white-space: nowrap;
+}
+.compliance-table th {
+  background: var(--bg-elevated);
+  color: var(--fg-muted);
+  font-weight: 600;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-family: 'Space Grotesk', sans-serif;
+}
+.compliance-table tbody tr {
+  transition: all var(--transition-fast);
+}
+.compliance-table tbody tr:hover {
+  background: rgba(16, 185, 129, 0.04);
+}
+.compliance-cell {
+  min-width: 0;
+}
+.compliance-bar-wrap {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.1);
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.08);
+  width: 120px;
+}
+.compliance-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+}
+.compliance-value {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+.compliance-plan {
+  font-size: 0.72rem;
+}
+
+/* Light mode adjustments for new dashboard components */
+[data-theme="light"] .trainer-hero-img,
+[data-theme="light"] .nutritionist-hero-img {
+  filter: brightness(0.5);
+}
+[data-theme="light"] .zone-capacity-row,
+[data-theme="light"] .compliance-table tbody tr:hover,
+[data-theme="light"] .roster-table tbody tr:hover {
+  background: #F8FAFC;
+}
+[data-theme="light"] .roster-select,
+[data-theme="light"] .compliance-bar-wrap,
+[data-theme="light"] .zone-capacity-bar-wrap {
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  color: #0F172A;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .trainer-hero-title,
+  .nutritionist-hero-title {
+    font-size: 1.5rem;
+  }
+  .kpi-row {
+    grid-template-columns: 1fr;
+  }
+  .mid-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 [data-theme="light"] .chart-grid line {
