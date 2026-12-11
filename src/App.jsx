@@ -1,11 +1,11 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import BmiCalculatorModal from './components/BmiCalculatorModal.jsx'
 import LandingPage from './components/LandingPage.jsx'
 import { USE_MOCK_DATA } from './services/api.js'
 import * as mock from './data/mockData.js'
 import {
   LayoutDashboard, Users, Dumbbell, ClipboardList, Salad, CalendarCheck,
-  Wrench, Calendar, CreditCard, Search, Menu, X, ChevronRight, Activity,
+  Wrench, Calendar, CreditCard, Search, Menu, X, ChevronRight, ChevronLeft, Receipt, Activity,
   CheckCircle2, Plus, Timer, Target, Droplets, Zap, Leaf, Dumbbell as DumbbellIcon,
   Sparkles, Heart, Utensils, CircleCheck, ShieldAlert
 } from 'lucide-react'
@@ -372,6 +372,140 @@ function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
 }
 
 /* ==========================================================================
+   Member Portal: Interactive Workout & Indian Diet Switcher
+   Category tabs · glowing spotlight cards with @keyframes cardSlideFade
+   ← Prev / Next → controls · "Mark Session Complete ✓" buttons
+   ========================================================================== */
+function MemberWorkoutDietSwitcher({ workoutDone, dietDone, onToggleWorkout, onToggleDiet }) {
+  const [category, setCategory] = useState('workout')
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [direction, setDirection] = useState('next')
+  const trackRef = useRef(null)
+
+  const workoutCards = mock.member_workouts.map((w) => {
+    const wp = mock.workout_plans.find((p) => p.wplan_id === w.wplan_id)
+    return {
+      id: w.mem_work_id,
+      title: wp?.title ?? 'Workout Plan',
+      meta: `${wp?.goal ?? ''} · ${wp?.Level ?? ''}`,
+      done: !!workoutDone[w.mem_work_id],
+      onToggle: () => onToggleWorkout(w.mem_work_id),
+    }
+  })
+
+  const dietCards = mock.members_diets.map((d) => {
+    const dp = mock.dietplans.find((p) => p.dplan_id === d.dplan_id)
+    return {
+      id: d.mem_diet_id,
+      title: dp?.plan_name ?? 'Indian Diet Plan',
+      meta: `${dp?.calories ?? 0} kcal · ${dp?.protein ?? 0}g protein`,
+      done: !!dietDone[d.mem_diet_id],
+      onToggle: () => onToggleDiet(d.mem_diet_id),
+    }
+  })
+
+  const cards = category === 'workout' ? workoutCards : dietCards
+  const safeIndex = Math.max(0, Math.min(activeIndex, Math.max(cards.length - 1, 0)))
+
+  const handleTrackScroll = () => {
+    const track = trackRef.current
+    if (!track || !track.children.length) return
+    const cardWidth = track.children[0].getBoundingClientRect().width + 18
+    if (cardWidth > 0) setActiveIndex(Math.max(0, Math.min(Math.round(track.scrollLeft / cardWidth), Math.max(cards.length - 1, 0))))
+  }
+
+  const pickCategory = (next) => {
+    setCategory(next)
+    setActiveIndex(0)
+    setDirection(next === 'workout' ? 'next' : 'prev')
+    if (trackRef.current) trackRef.current.scrollTo({ left: 0, behavior: 'smooth' })
+  }
+
+  const goNext = () => {
+    setDirection('next')
+    if (trackRef.current) trackRef.current.scrollBy({ left: trackRef.current.clientWidth, behavior: 'smooth' })
+  }
+
+  const goPrev = () => {
+    setDirection('prev')
+    if (trackRef.current) trackRef.current.scrollBy({ left: -trackRef.current.clientWidth, behavior: 'smooth' })
+  }
+
+  const visibleEnd = Math.min(safeIndex + 3, cards.length)
+
+  return (
+    <div className="card glass-card workout-diet-card border-glow" style={{ gridColumn: '1 / -1' }}>
+      <h3 className="card-title">My Workout &amp; Diet Plans</h3>
+      <div className="switcher-tabs" role="tablist" aria-label="Plan category">
+        <button
+          role="tab"
+          aria-selected={category === 'workout'}
+          className={`switcher-tab ${category === 'workout' ? 'switcher-tab-active' : ''}`}
+          onClick={() => pickCategory('workout')}
+        >
+          <Timer size={14} aria-hidden="true" /> Workout
+        </button>
+        <button
+          role="tab"
+          aria-selected={category === 'diet'}
+          className={`switcher-tab ${category === 'diet' ? 'switcher-tab-active' : ''}`}
+          onClick={() => pickCategory('diet')}
+        >
+          <Utensils size={14} aria-hidden="true" /> Indian Diet
+        </button>
+      </div>
+      <div
+        ref={trackRef}
+        className="switcher-track"
+        onScroll={handleTrackScroll}
+        aria-label={category === 'workout' ? 'Workout plans carousel' : 'Indian diet plans carousel'}
+      >
+        {cards.map((c, i) => (
+          <article
+            key={`${category}-${c.id}`}
+            className={`switcher-card ${c.done ? 'switcher-done' : ''} ${i === safeIndex ? 'switcher-card-active' : ''}`}
+            onClick={() => setActiveIndex(i)}
+            style={{
+              '--slide-delta': direction === 'next' ? '24px' : '-24px',
+              animation: `cardSlideFade 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards`,
+              animationDelay: `${Math.min(i, 2) * 70}ms`,
+            }}
+          >
+            <div className="switcher-card-body">
+              <div className="switcher-head">
+                <p className="switcher-kicker">{category === 'workout' ? 'WORKOUT PLAN' : 'INDIAN DIET PLAN'}</p>
+                <span className={`switcher-status ${c.done ? 'switcher-status-done' : ''}`}>
+                  {c.done ? '✓ Session Complete' : 'Active'}
+                </span>
+              </div>
+              <h4 className="switcher-title">{c.title}</h4>
+              <p className="switcher-meta">{c.meta}</p>
+              <p className="switcher-meta" style={{ opacity: 0.75 }}>{i + 1} of {cards.length}</p>
+            </div>
+            <button
+              type="button"
+              className={`switcher-btn ${c.done ? 'switcher-btn-done' : ''}`}
+              onClick={(e) => { e.stopPropagation(); c.onToggle() }}
+            >
+              {c.done ? 'Session Complete ✓' : 'Mark Session Complete ✓'}
+            </button>
+          </article>
+        ))}
+      </div>
+      <div className="switcher-controls">
+        <button type="button" className="switcher-nav-btn" onClick={goPrev} disabled={safeIndex === 0 && trackRef.current?.scrollLeft <= 0}>
+          ← Prev
+        </button>
+        <span className="switcher-counter">{cards.length ? `${safeIndex + 1}–${visibleEnd}` : '0'} <span style={{ opacity: 0.6, fontWeight: 600 }}>of</span> {cards.length}</span>
+        <button type="button" className="switcher-nav-btn" onClick={goNext}>
+          Next →
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/* ==========================================================================
    Member Portal: Nutrition & Meal Prep Recipes - Indian High-Protein & Low-Carb
    Dedicated top image containers (height: 170px; overflow: hidden;)
    align-items: start on grid so expanding one recipe never stretches neighbors
@@ -463,8 +597,8 @@ function MemberMealRecipes() {
 
   return (
     <div className="card glass-card border-glow" style={{ gridColumn: '1 / -1' }}>
-      <h3 className="card-title">Nutrition &amp; Meal Prep Recipes</h3>
-      <p className="card-sub">Authentic Indian high-protein &amp; low-carb meals from your diet plan — tap a recipe to expand.</p>
+      <h3 className="card-title">Nutrition & Meal Prep Recipes</h3>
+      <p className="card-sub">Authentic Indian high-protein & low-carb meals from your diet plan — tap a recipe to expand.</p>
       <div aria-label="Meal recipe filters" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '14px 0 18px' }}>
         {MEAL_FILTERS.map((filter) => (
           <button
@@ -644,89 +778,94 @@ const CLUB_ACTIVITIES = [
 
 function MemberActivities({ joinedEvents = {}, onToggleEvent }) {
   const [activeCategory, setActiveCategory] = useState('All')
+  const trackRef = useRef(null)
   const visibleActivities = activeCategory === 'All'
     ? CLUB_ACTIVITIES
     : CLUB_ACTIVITIES.filter((activity) => activity.categories.includes(activeCategory))
 
+  const pickCategory = (category) => {
+    setActiveCategory(category)
+    if (trackRef.current) trackRef.current.scrollTo({ left: 0, behavior: 'smooth' })
+  }
+
+  const goPrev = () => {
+    if (trackRef.current) trackRef.current.scrollBy({ left: -trackRef.current.clientWidth, behavior: 'smooth' })
+  }
+
+  const goNext = () => {
+    if (trackRef.current) trackRef.current.scrollBy({ left: trackRef.current.clientWidth, behavior: 'smooth' })
+  }
+
   return (
-    <div className="ep-section card glass-card border-glow" style={{ gridColumn: '1 / -1' }}>
-      <div className="ep-title" style={{ marginBottom: '4px' }}>Activities &amp; Events</div>
-      <p style={{ margin: '2px 0 10px', fontSize: '0.82rem', color: 'var(--fg-muted)' }}>Upcoming club activities &amp; workshops — filter by category and join in one click.</p>
-      <div aria-label="Activity category filters" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '6px 0 14px' }}>
+    <div className="ep-section card glass-card border-glow events-section" style={{ gridColumn: '1 / -1' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
+        <div>
+          <div className="ep-title" style={{ marginBottom: '4px' }}>Activities &amp; Events</div>
+          <p style={{ margin: '2px 0 10px', fontSize: '0.82rem', color: 'var(--fg-muted)' }}>Upcoming club activities &amp; workshops — filter by category and join in one click.</p>
+        </div>
+        <div className="carousel-controls" aria-label="Club events carousel controls">
+          <button type="button" className="switcher-nav-btn" onClick={goPrev} aria-label="Previous events">← Prev</button>
+          <button type="button" className="switcher-nav-btn" onClick={goNext} aria-label="Next events">Next →</button>
+        </div>
+      </div>
+      <div aria-label="Activity category filters" className="event-filter-pills">
         {ACTIVITY_FILTERS.map((category) => (
           <button
             key={category}
             type="button"
             aria-pressed={activeCategory === category}
-            onClick={() => setActiveCategory(category)}
-            style={{
-              padding: '6px 13px',
-              borderRadius: '999px',
-              border: '1px solid rgba(148,163,184,0.25)',
-              cursor: 'pointer',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              color: activeCategory === category ? '#FFFFFF' : 'var(--fg-secondary)',
-              background: activeCategory === category ? 'linear-gradient(135deg, #6366F1, #8B5CF6)' : 'transparent',
-            }}
+            onClick={() => pickCategory(category)}
+            className={`event-filter-pill ${activeCategory === category ? 'event-filter-pill-active' : ''}`}
           >
             {category}
           </button>
         ))}
       </div>
-      {visibleActivities.map((activity, i) => {
-        const joined = !!joinedEvents[activity.id]
-        const Icon = activity.icon
-        return (
-          <div
-            key={activity.id}
-            className={`ep-item glass-card ${joined ? 'registered-bg' : ''}`}
-            style={{ 
-              animationDelay: `${i * 80}ms`,
-              animation: 'fadeUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both',
-              borderColor: joined ? 'rgba(16,185,129,0.6)' : undefined,
-              animation: joined ? 'btnBounce 0.35s cubic-bezier(0.17, 0.67, 0.83, 0.67), fadeUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both' : 'fadeUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
-              <div style={{ 
-                width: '40px', 
-                height: '40px', 
-                borderRadius: '10px', 
-                background: `${activity.color}20`, 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center',
-                flexShrink: 0
-              }}>
-                <Icon size={18} style={{ color: activity.color }} />
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div className="ep-name" style={{ fontWeight: 700, color: 'var(--fg-primary)', fontSize: '0.92rem' }}>{activity.title}</div>
-                <div className="ep-meta" style={{ fontSize: '0.78rem', color: 'var(--fg-secondary)', marginTop: '2px' }}>{activity.meta}</div>
-                <div className="ep-meta" style={{ fontSize: '0.72rem', color: 'var(--fg-muted)', marginTop: '2px' }}>{`${activity.categories.join(' • ')} · ${activity.detail}`}</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              className={`btn-reg ${joined ? 'registered' : ''}`}
-              aria-pressed={joined}
-              onClick={() => onToggleEvent && onToggleEvent(activity.id)}
-              style={{ 
-                transition: 'all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)',
-                minWidth: '120px'
+      <div ref={trackRef} className="events-carousel-track" aria-label="Club events and workshops carousel">
+        {visibleActivities.map((activity, i) => {
+          const joined = !!joinedEvents[activity.id]
+          const Icon = activity.icon
+          return (
+            <article
+              key={activity.id}
+              className={`event-carousel-card ep-item glass-card ${joined ? 'registered-bg' : ''}`}
+              style={{
+                animationDelay: `${i * 80}ms`,
+                animation: joined ? 'btnBounce 0.35s cubic-bezier(0.17, 0.67, 0.83, 0.67), fadeUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards' : 'fadeUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards',
+                borderColor: joined ? 'rgba(16,185,129,0.6)' : undefined,
+                '--event-color': activity.color,
               }}
             >
-              {joined ? (
-                <>
-                  <CircleCheck size={14} style={{ marginRight: '4px' }} />
-                  Registered
-                </>
-              ) : 'Join Event'}
-            </button>
-          </div>
-        )
-      })}
+              <div className="event-carousel-icon" style={{ background: `${activity.color}20`, color: activity.color }}>
+                <Icon size={20} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div className="ep-name" style={{ fontWeight: 700, color: 'var(--fg-primary)', fontSize: '0.98rem', lineHeight: 1.3 }}>{activity.title}</div>
+                <div className="ep-meta" style={{ fontSize: '0.8rem', color: 'var(--fg-secondary)', marginTop: '6px' }}>{activity.meta}</div>
+                <div className="ep-meta" style={{ fontSize: '0.75rem', color: 'var(--fg-muted)', marginTop: '3px' }}>{`${activity.categories.join(' • ')} · ${activity.detail}`}</div>
+              </div>
+              <button
+                type="button"
+                className={`btn-reg event-join-btn ${joined ? 'registered' : ''}`}
+                aria-pressed={joined}
+                onClick={() => onToggleEvent && onToggleEvent(activity.id)}
+              >
+                {joined ? (
+                  <>
+                    <CircleCheck size={14} style={{ marginRight: '4px' }} />
+                    Registered
+                  </>
+                ) : 'Join Event'}
+              </button>
+            </article>
+          )
+        })}
+      </div>
+      <div className="switcher-controls carousel-controls-bottom">
+        <button type="button" className="switcher-nav-btn" onClick={goPrev}>← Prev</button>
+        <span className="switcher-counter">{visibleActivities.length} event{visibleActivities.length === 1 ? '' : 's'} <span style={{ opacity: 0.6, fontWeight: 600 }}>·</span> {activeCategory}</span>
+        <button type="button" className="switcher-nav-btn" onClick={goNext}>Next →</button>
+      </div>
     </div>
   )
 }
@@ -1264,8 +1403,12 @@ function EquipmentZoneHealthDonut() {
     return segment
   })
 
+  const recentServiceChecks = [...mock.equipment]
+    .sort((a, b) => new Date(b.service_date) - new Date(a.service_date))
+    .slice(0, 6)
+
   return (
-    <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both' }}>
+    <div className="card glass-card border-glow equipment-health-card" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both' }}>
       <h3 className="card-title">Equipment &amp; Zone Health</h3>
       <p className="card-sub">Donut chart · operational status by training zone · Equipment: {equipmentHealth}%</p>
       <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '14px' }}>
@@ -1303,14 +1446,15 @@ function EquipmentZoneHealthDonut() {
           ))}
           <div style={{ fontSize: '0.75rem', color: 'var(--fg-muted)', marginTop: '2px' }}>All zones operational</div>
         </div>
-        <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {mock.equipment.slice(0, 4).map((e) => (
-            <li key={e.equip_id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', fontSize: '0.82rem' }}>
-              <span style={{ color: 'var(--fg-secondary)', fontWeight: 600 }}>{e.equip_name}</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ color: 'var(--fg-muted)', fontSize: '0.75rem' }}>{e.service_date}</span>
-                <StatusBadge value={e.status} />
-              </span>
+      </div>
+      <div className="equipment-service-checks">
+        <div className="equipment-service-heading">Recent Equipment Service Checks</div>
+        <ul className="equipment-service-list">
+          {recentServiceChecks.map((e, i) => (
+            <li key={e.equip_id} className="equipment-service-row" style={{ animation: `fadeUp 0.35s cubic-bezier(0.4, 0, 0.2, 1) ${i * 60}ms both` }}>
+              <span className="equipment-service-name">{e.equip_name}</span>
+              <span className="equipment-service-meta">{e.type} · {e.service_date}</span>
+              <StatusBadge value={e.status} />
             </li>
           ))}
         </ul>
@@ -1321,7 +1465,7 @@ function EquipmentZoneHealthDonut() {
 /* ==========================================================================
     Staff Dashboard: Peak Floor Traffic & Trainer Utilization (SVG area chart)
     ========================================================================== */
-function PeakTrafficTrainers() { ['6 AM', '7 AM', '8 AM', '9 AM', '10 AM', '11 AM', '12 PM', '1 PM', '2 PM', '3 PM', '4 PM', '5 PM', '6 PM', '7 PM', '8 PM', '9 PM', '10 PM']
+function PeakTrafficTrainers() { const hourLabels = ['6 AM', '9 AM', '12 PM', '3 PM', '6 PM', '9 PM', '10 PM'];
   const traffic = [18, 32, 54, 72, 58, 44, 38, 34, 36, 42, 52, 64, 78, 92, 86, 66, 40]
   const [hoveredHour, setHoveredHour] = useState(null)
 
@@ -1812,7 +1956,7 @@ function FloorZoneCapacityCard() {
 }
 
 /* ---------------------------------------------------------------- ATHLETE ROSTER & PROGRAM ASSIGNER (trainer) */
-function AthleteRoster() {
+function AthleteRoster({ assignRoutine, setAssignRoutine, handleAssignRoutine }) {
   const today = new Date().toISOString().slice(0, 10)
   const attendanceByMember = {}
   mock.Attendance.forEach((a) => {
@@ -1904,7 +2048,7 @@ function AthleteRoster() {
 }
 
 /* ---------------------------------------------------------------- TRAINER BODY */
-function TrainerBody({ view }) {
+function TrainerBody({ view, assignRoutine, setAssignRoutine, handleAssignRoutine }) {
   return (
     <>
       {view === 'overview' && (
@@ -1915,7 +2059,7 @@ function TrainerBody({ view }) {
             <WeeklySessionLoadChart />
             <FloorZoneCapacityCard />
           </div>
-          <AthleteRoster />
+          <AthleteRoster assignRoutine={assignRoutine} setAssignRoutine={setAssignRoutine} handleAssignRoutine={handleAssignRoutine} />
         </>
       )}
       {view === 'athletes' && (
@@ -1925,7 +2069,7 @@ function TrainerBody({ view }) {
               <h3 className="card-title">My Athletes ({mock.members.length})</h3>
               <p className="card-sub">Full athlete roster with program assignment</p>
             </div>
-            <AthleteRoster />
+            <AthleteRoster assignRoutine={assignRoutine} setAssignRoutine={setAssignRoutine} handleAssignRoutine={handleAssignRoutine} />
           </section>
         </>
       )}
@@ -2072,7 +2216,7 @@ function MacroDistributionDonut() {
 }
 
 /* ---------------------------------------------------------------- CLIENT COMPLIANCE LIST (nutritionist) */
-function ClientComplianceList() {
+function ClientComplianceList({ assignDiet, setAssignDiet, handleAssignDiet }) {
   return (
     <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both' }}>
       <div className="card-header">
@@ -2178,7 +2322,7 @@ function ClientComplianceList() {
 }
 
 /* ---------------------------------------------------------------- NUTRITIONIST BODY */
-function NutritionistBody({ view }) {
+function NutritionistBody({ view, assignDiet, setAssignDiet, handleAssignDiet }) {
   return (
     <>
       {view === 'overview' && (
@@ -2187,7 +2331,7 @@ function NutritionistBody({ view }) {
           <NutritionistKPIRow />
           <div className="mid-row">
             <MacroDistributionDonut />
-            <ClientComplianceList />
+            <ClientComplianceList assignDiet={assignDiet} setAssignDiet={setAssignDiet} handleAssignDiet={handleAssignDiet} />
           </div>
         </>
       )}
@@ -2198,7 +2342,7 @@ function NutritionistBody({ view }) {
               <h3 className="card-title">Client Diet Plans ({mock.members_diets.filter((d) => d.status === 'active').length})</h3>
               <p className="card-sub">All client diet assignments</p>
             </div>
-            <ClientComplianceList />
+            <ClientComplianceList assignDiet={assignDiet} setAssignDiet={setAssignDiet} handleAssignDiet={handleAssignDiet} />
           </section>
         </>
       )}
@@ -2411,6 +2555,7 @@ export default function App() {
   const isMember = auth === 'member'
   const isTrainer = auth === 'trainer'
   const isNutritionist = auth === 'nutritionist'
+  const activeRole = auth
 
   const StaffHeader = (
     <header className="header">
@@ -2616,7 +2761,7 @@ export default function App() {
             <PlanDistribution />
           </div>
 
-          <div className="mid-row">
+          <div className="mid-row staff-bottom-grid" style={{ alignItems: 'start' }}>
             <EquipmentZoneHealthDonut />
             <PeakTrafficTrainers />
           </div>
@@ -2806,117 +2951,11 @@ export default function App() {
         </div>
       </div>
 
-      <div className="card glass-card workout-diet-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both', gridColumn: '1 / -1' }}>
-        <h3 className="card-title">My Workout &amp; Diet Plans</h3>
-        <div className="plan-pair">
-          <div className="plan-half">
-            <div className="plan-half-title">Workout</div>
-            <div className="plan-half-body">
-              <div className="progress-strip"><div className="progress-fill workout" style={{ width: workoutPct + '%' }} /></div>
-              <div className="progress-note">{wDone} of {wTotal} completed</div>
-              {mock.member_workouts.map(w => {
-                const wp = mock.workout_plans.find(p => p.wplan_id === w.wplan_id)
-                return (
-                  <div 
-                    key={w.mem_work_id} 
-                    className={`plan-item glass-card ${workoutDone[w.mem_work_id] ? 'completed' : ''} border-glow`}
-                    onClick={() => toggleWorkout(w.mem_work_id)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => e.key === 'Enter' && toggleWorkout(w.mem_work_id)}
-                    aria-pressed={workoutDone[w.mem_work_id]}
-                    style={{ 
-                      position: 'relative',
-                      overflow: 'hidden'
-                    }}
-                  >
-                    <img 
-                      src="https://images.pexels.com/photos/841130/pexels-photo-841130.jpeg?auto=compress&cs=tinysrgb&w=800" 
-                      alt="Workout" 
-                      className="plan-thumb"
-                      onError={(e)=>{e.currentTarget.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E'}}
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        objectFit: 'cover',
-                        opacity: 0.08,
-                        pointerEvents: 'none'
-                      }}
-                    />
-                    <div className="plan-check" style={{ 
-                      borderColor: workoutDone[w.mem_work_id] ? '#10B981' : 'rgba(148, 163, 184, 0.14)',
-                      background: workoutDone[w.mem_work_id] ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-                      color: workoutDone[w.mem_work_id] ? '#10B981' : 'transparent',
-                      zIndex: 1
-                    }}>
-                      {workoutDone[w.mem_work_id] ? <CheckCircle2 size={16} stroke="#10B981" strokeWidth={2.5} fill="none" /> : <Timer size={16} stroke="#52525f" strokeWidth={1.5} fill="none" />}
-                    </div>
-                    <div style={{ zIndex: 1 }}>
-                      <div className="plan-item-title">{wp?.title}</div>
-                      <div className="plan-item-meta">{wp?.goal} &bull; {wp?.Level}</div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-          <div className="plan-half">
-            <div className="plan-half-title">Diet</div>
-            <div className="plan-half-body">
-              <div className="progress-strip"><div className="progress-fill diet" style={{ width: dietPct + '%' }} /></div>
-              <div className="progress-note">{dDone} of {dTotal} completed</div>
-              {mock.members_diets.map(d => {
-                const dp = mock.dietplans.find(p => p.dplan_id === d.dplan_id)
-                return (
-                  <div 
-                    key={d.mem_diet_id} 
-                    className={`plan-item glass-card ${dietDone[d.mem_diet_id] ? 'completed' : ''} border-glow`}
-                    onClick={() => toggleDiet(d.mem_diet_id)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => e.key === 'Enter' && toggleDiet(d.mem_diet_id)}
-                    aria-pressed={dietDone[d.mem_diet_id]}
-                    style={{ 
-                      position: 'relative',
-                      overflow: 'hidden'
-                    }}
-                  >
-                    <img 
-                      src="https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=800" 
-                      alt="Healthy meal" 
-                      className="plan-thumb"
-                      onError={(e)=>{e.currentTarget.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E'}}
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        objectFit: 'cover',
-                        opacity: 0.08,
-                        pointerEvents: 'none'
-                      }}
-                    />
-                    <div className="plan-check" style={{ 
-                      borderColor: dietDone[d.mem_diet_id] ? '#10B981' : 'rgba(148, 163, 184, 0.14)',
-                      background: dietDone[d.mem_diet_id] ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-                      color: dietDone[d.mem_diet_id] ? '#10B981' : 'transparent',
-                      zIndex: 1
-                    }}>
-                      {dietDone[d.mem_diet_id] ? <CheckCircle2 size={16} stroke="#10B981" strokeWidth={2.5} fill="none" /> : <Target size={16} stroke="#52525f" strokeWidth={1.5} fill="none" />}
-                    </div>
-                    <div style={{ zIndex: 1 }}>
-                      <div className="plan-item-title">{dp?.plan_name}</div>
-                      <div className="plan-item-meta">{dp?.calories} kcal &bull; {dp?.protein}g protein</div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
+      <MemberWorkoutDietSwitcher workoutDone={workoutDone} dietDone={dietDone} onToggleWorkout={toggleWorkout} onToggleDiet={toggleDiet} />
 
       <MemberMealRecipes />
 
-      <div className="card glass-card attendance-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both' }}>
+      <div className="card glass-card attendance-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both', gridColumn: '1 / -1' }}>
         <h3 className="card-title">My Attendance</h3>
         <div className="att-streak">Current Streak: <span className="streak-num">{attendance.length} days</span></div>
         <table className="mini-table">
@@ -2935,16 +2974,29 @@ export default function App() {
           <MemberActivities joinedEvents={eventReg} onToggleEvent={toggleEvent} />
           <div className="ep-section">
             <div className="ep-title">Invoice History</div>
-            {mock.Payment.map(p => (
-              <div key={p.payment_id} className="ep-item glass-card border-glow" style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${p.payment_id * 0.05}s both` }}>
-                <div>
-                  <div className="ep-name">Invoice #{p.payment_id}</div>
-                  <div className="ep-meta">{p.pay_mode} &bull; {new Date(p.pay_date).toLocaleDateString()}</div>
-                </div>
-                <div className="ep-amt">₹{Number(p.amount).toLocaleString('en-IN')}</div>
-                <StatusBadge value={p.status} />
-              </div>
-            ))}
+            <div className="invoice-grid">
+              {mock.Payment.map((p, i) => (
+                <article
+                  key={p.payment_id}
+                  className="invoice-card glass-card"
+                  style={{ animation: `fadeUp 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 70}ms backwards` }}
+                >
+                  <div className="invoice-card-top">
+                    <span className="invoice-icon-badge" aria-hidden="true"><Receipt size={16} /></span>
+                    <div className="invoice-meta">
+                      <div className="ep-name invoice-title">Invoice #{p.payment_id}</div>
+                      <div className="ep-meta">{p.pay_mode} • {new Date(p.pay_date).toLocaleDateString('en-US')}</div>
+                    </div>
+                    {String(p.status).toLowerCase() === 'paid' ? (
+                      <span className="invoice-paid-pill">✓ Paid</span>
+                    ) : (
+                      <StatusBadge value={p.status} />
+                    )}
+                  </div>
+                  <div className="invoice-amount">₹{Number(p.amount).toLocaleString('en-IN')}</div>
+                </article>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -2957,11 +3009,11 @@ export default function App() {
         <>
           {drawer && <div className="overlay" onClick={() => setDrawer(false)} />}
           {staffSidebar}
-          <div className="main-wrap">{StaffHeader}{staffBody}</div>
+          <div className="main-wrap dashboard-container">{StaffHeader}{staffBody}</div>
         </>
       )}
        {isMember && (
-         <div className="app-wrap">{MemberHeader}{memberBody}</div>
+         <div className="app-wrap member-dashboard dashboard-container">{MemberHeader}{memberBody}</div>
        )}
        {(isTrainer || isNutritionist) && (
          <div className="app-wrap">
@@ -2971,10 +3023,10 @@ export default function App() {
            ) : (
              <RoleSidebar role="nutritionist" activeId={nutritionistView} onSelect={setNutritionistView} onLogout={() => setAuth(null)} onCloseDrawer={() => setDrawer(false)} />
            )}
-           <div className="main-wrap">
-             {isTrainer ? <TrainerHeader onLogout={() => setAuth(null)} /> : <NutritionistHeader onLogout={() => setAuth(null)} />}
+            <div className="main-wrap dashboard-container">
+              {isTrainer ? <TrainerHeader onLogout={() => setAuth(null)} /> : <NutritionistHeader onLogout={() => setAuth(null)} />}
              <main className="main">
-               {isTrainer ? <TrainerBody view={trainerView} /> : <NutritionistBody view={nutritionistView} />}
+{isTrainer ? <TrainerBody view={trainerView} assignRoutine={assignRoutine} setAssignRoutine={setAssignRoutine} handleAssignRoutine={handleAssignRoutine} /> : <NutritionistBody view={nutritionistView} assignDiet={assignDiet} setAssignDiet={setAssignDiet} handleAssignDiet={handleAssignDiet} />}
              </main>
            </div>
          </div>
@@ -3027,3 +3079,5 @@ export default function App() {
     </div>
   )
 }
+
+

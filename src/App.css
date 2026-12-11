@@ -98,6 +98,11 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes cardSlideFade {
+  from { opacity: 0; transform: translateX(var(--slide-delta, 24px)) scale(0.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
 /* ---------- Global App Shell ---------- */
 *,
 *::before,
@@ -114,6 +119,7 @@ body,
   padding: 0;
   overflow-x: hidden;
   min-height: 100vh;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 body {
@@ -123,6 +129,22 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+.brand-name,
+.page-title,
+.member-page-title {
+  font-family: 'Syne', system-ui, sans-serif;
+}
+
+code,
+pre,
+.mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
 }
 
 /* Ensure dark midnight background on all main wrappers */
@@ -1006,7 +1028,7 @@ body {
 .main-wrap {
   margin-left: 260px;
   width: calc(100% - 260px);
-  padding: 28px 40px;
+  padding: 24px 28px;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -1090,7 +1112,7 @@ body {
   gap: 1rem;
   flex-wrap: wrap;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  margin: -28px -40px 24px;
+  margin: -24px -28px 20px;
 }
 
 .menu-btn { display: none; background: none; border: none; cursor: pointer; color: var(--fg-secondary); }
@@ -1241,7 +1263,7 @@ body {
   font-family: 'Space Grotesk', sans-serif;
 }
 
-.main { padding: 0; display: flex; flex-direction: column; gap: 1.5rem; flex: 1; }
+.main { padding: 0; display: flex; flex-direction: column; gap: 20px; flex: 1; }
 
 /* ==========================================================================
    STAFF DASHBOARD SPECIFIC
@@ -1342,7 +1364,7 @@ body {
 .kpi-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 1.25rem;
+  gap: 20px;
 }
 
 .kpi-card {
@@ -1429,7 +1451,7 @@ body {
 .mid-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
+  gap: 20px;
   align-items: start;
 }
 
@@ -1447,7 +1469,7 @@ body {
 .tl-sub { font-size: 0.7rem; color: var(--fg-muted); }
 
 /* Split Tables */
-.split-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.split-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--glass-border); }
 table { width: 100%; border-collapse: collapse; table-layout: auto; }
 th, td { padding: 14px 18px; border-bottom: 1px solid rgba(148, 163, 184, 0.08); text-align: left; white-space: nowrap; font-size: 0.8rem; color: var(--fg-primary); font-family: 'Plus Jakarta Sans', sans-serif; }
@@ -1607,7 +1629,8 @@ tbody tr:hover { background: rgba(99, 102, 241, 0.04); }
 .member-body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 20px;
+  align-items: start;
 }
 
 /* Member Hero Banner with Gym Photography */
@@ -1751,7 +1774,7 @@ tbody tr:hover { background: rgba(99, 102, 241, 0.04); }
 /* Membership & Zone Access Card */
 .membership-card { grid-column: span 1; }
 .workout-diet-card { grid-column: span 1; }
-.attendance-card { grid-column: span 1; }
+.attendance-card { grid-column: 1 / -1; }
 .events-payments-card { grid-column: span 1; }
 
 .membership-detail { display: flex; gap: 1.5rem; margin-top: 1rem; flex-wrap: wrap; align-items: center; }
@@ -1847,6 +1870,256 @@ tbody tr:hover { background: rgba(99, 102, 241, 0.04); }
 }
 
 .btn-reg.registered:hover { transform: none; box-shadow: 0 4px 16px var(--emerald-glow-strong); }
+
+/* ==========================================================================
+   MEMBER PORTAL: INTERACTIVE WORKOUT & INDIAN DIET SWITCHER
+   ========================================================================== */
+
+.switcher-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--glass-border);
+  padding-bottom: 12px;
+}
+
+.switcher-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: var(--fg-secondary);
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  white-space: nowrap;
+}
+
+.switcher-tab svg { flex-shrink: 0; }
+
+.switcher-tab:hover {
+  color: var(--fg-primary);
+  background: rgba(99, 102, 241, 0.1);
+  border-color: rgba(99, 102, 241, 0.2);
+}
+
+.switcher-tab.switcher-tab-active {
+  color: #fff;
+  background: var(--primary-gradient);
+  border-color: transparent;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+}
+
+.switcher-wrap,
+.switcher-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 36px) / 3);
+  gap: 18px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 6px 2px 12px;
+  margin-bottom: 8px;
+  scrollbar-width: thin;
+}
+
+.switcher-track::-webkit-scrollbar,
+.events-carousel-track::-webkit-scrollbar {
+  height: 6px;
+}
+
+.switcher-card {
+  scroll-snap-align: start;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 196px;
+  padding: 1.25rem;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transition: transform var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base);
+  animation: cardSlideFade 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.switcher-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(99, 102, 241, 0.45);
+  box-shadow: 0 0 24px rgba(99, 102, 241, 0.28), var(--shadow-lg);
+}
+
+.switcher-card.switcher-card-active {
+  border-color: rgba(99, 102, 241, 0.6);
+  box-shadow: 0 0 28px rgba(99, 102, 241, 0.38), var(--shadow-lg);
+}
+
+.switcher-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.switcher-card .switcher-btn {
+  margin-top: auto;
+}
+
+.switcher-card::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: radial-gradient(700px circle at 50% 30%, rgba(99, 102, 241, 0.16), transparent 55%);
+  opacity: 0;
+  transition: opacity var(--transition-base);
+  pointer-events: none;
+}
+
+.switcher-card:hover::before { opacity: 1; }
+
+.switcher-card.switcher-done {
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 0 32px 8px rgba(16, 185, 129, 0.2), var(--shadow-lg);
+}
+
+.switcher-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.switcher-kicker {
+  margin: 0;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+
+.switcher-status {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.15);
+  color: var(--fg-secondary);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  white-space: nowrap;
+}
+
+.switcher-status.switcher-status-done {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--emerald);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.switcher-title {
+  margin: 6px 0 4px 0;
+  font-family: 'Syne', system-ui, sans-serif;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--fg-primary);
+  letter-spacing: -0.02em;
+}
+
+.switcher-meta {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--fg-secondary);
+}
+
+.switcher-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.switcher-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--glass-border);
+  color: var(--fg-primary);
+  padding: 0.55rem 1rem;
+  border-radius: var(--radius-md);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  white-space: nowrap;
+}
+
+.switcher-nav-btn:hover:not(:disabled) {
+  border-color: var(--border-focus);
+  background: rgba(99, 102, 241, 0.1);
+  transform: translateY(-2px);
+}
+
+.switcher-nav-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.switcher-counter {
+  font-family: 'Syne', system-ui, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--fg-primary);
+}
+
+.switcher-btn {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  border: none;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  white-space: nowrap;
+}
+
+.switcher-btn:not(.switcher-btn-done) {
+  background: var(--primary-gradient);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.3);
+}
+
+.switcher-btn:not(.switcher-btn-done):hover {
+  background: var(--primary-gradient-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.45);
+}
+
+.switcher-btn:not(.switcher-btn-done):active { transform: scale(0.98); }
+
+.switcher-btn-done {
+  background: linear-gradient(135deg, var(--emerald), #059669);
+  color: #fff;
+  box-shadow: 0 4px 16px var(--emerald-glow-strong);
+  cursor: default;
+}
+
+.switcher-btn-done:hover { transform: none; box-shadow: 0 4px 16px var(--emerald-glow-strong); }
 
 /* ==========================================================================
    SVG CHARTS - STAFF DASHBOARD (FIXED Y-AXIS)
@@ -1952,9 +2225,10 @@ tbody tr:hover { background: rgba(99, 102, 241, 0.04); }
   .plan-pair { grid-template-columns: 1fr; }
   .progress-rings { justify-content: center; margin-left: 0; margin-top: 1.5rem; gap: 16px; }
   .member-body { grid-template-columns: 1fr; }
-  .membership-card, .workout-diet-card, .attendance-card, .events-payments-card { grid-column: auto; }
-  .main-wrap { padding: 24px 32px; }
-  .header { margin: -24px -32px 20px; }
+  .membership-card, .workout-diet-card, .events-payments-card { grid-column: auto; }
+  .attendance-card { grid-column: 1 / -1; }
+  .main-wrap { padding: 24px 28px; }
+  .header { margin: -24px -28px 20px; }
   .staff-hero-strip { aspect-ratio: 16 / 4; max-height: 140px; }
   .member-hero-banner { aspect-ratio: 16 / 5; max-height: 180px; }
 }
@@ -2969,4 +3243,295 @@ tbody tr:hover { background: rgba(99, 102, 241, 0.04); }
 [data-theme="light"] .chart-label:hover,
 [data-theme="light"] .chart-label[fill="#6366F1"] {
   fill: #6366F1;
+}
+
+/* ==========================================================================
+   UI UPGRADES 1-6: CAROUSELS, INVOICE GRID, FULL-WIDTH ATTENDANCE,
+   EQUIPMENT SERVICE CHECKS & CONSISTENT DASHBOARD PADDING
+   ========================================================================== */
+
+/* 6. Consistent dashboard container padding + grid gutters (all roles) */
+.dashboard-container {
+  padding: 24px 28px;
+}
+.main-wrap.dashboard-container {
+  padding: 24px 28px;
+}
+.member-dashboard {
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.member-dashboard .member-header {
+  margin-bottom: 0;
+}
+.member-dashboard .member-body {
+  gap: 20px;
+}
+.main { gap: 20px; }
+.kpi-row,
+.mid-row,
+.split-tables { gap: 20px; }
+
+/* 4. My Attendance spans the full Member Portal width — no empty right half */
+.attendance-card {
+  grid-column: 1 / -1;
+}
+
+/* 1 & 2. Shared 3-card side-scrollable carousel track */
+.switcher-track,
+.events-carousel-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 36px) / 3);
+  gap: 18px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 6px 2px 12px;
+  margin-bottom: 8px;
+  scrollbar-width: thin;
+}
+
+/* 2. Club Events carousel cards, filter pills & controls */
+.carousel-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.carousel-controls-bottom { margin-top: 4px; }
+.event-filter-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0 14px;
+}
+.event-filter-pill {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: var(--fg-secondary);
+  background: transparent;
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.event-filter-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(99, 102, 241, 0.45);
+  color: var(--fg-primary);
+}
+.event-filter-pill:active { transform: scale(0.96); }
+.event-filter-pill-active {
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #6366F1, #8B5CF6);
+  border-color: transparent;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+  transform: translateY(-1px);
+}
+.event-carousel-card {
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-height: 214px;
+  padding: 18px;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.event-carousel-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(99, 102, 241, 0.5);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35), 0 0 22px rgba(99, 102, 241, 0.28);
+}
+.event-carousel-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.event-join-btn {
+  width: 100%;
+  min-width: 0;
+  margin-top: auto;
+  justify-content: center;
+  padding: 0.6rem 1rem;
+}
+
+/* 3. Invoice History — compact animated 3-column card grid */
+.invoice-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 10px;
+}
+.invoice-card {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: fadeUp 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.invoice-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+.invoice-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.invoice-icon-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  color: #34D399;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.invoice-meta { flex: 1; min-width: 0; }
+.invoice-title {
+  font-weight: 700;
+  color: var(--fg-primary);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.invoice-amount {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 1.28rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #22D3EE;
+  background: linear-gradient(90deg, #22D3EE, #34D399);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.invoice-paid-pill {
+  display: inline-flex;
+  align-items: center;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #34D399;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  border-radius: 999px;
+  padding: 0.28rem 0.65rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+}
+
+/* 5. Staff bottom grid + Recent Equipment Service Checks under the donut legend */
+.staff-bottom-grid {
+  align-items: start;
+}
+.equipment-health-card {
+  align-self: start;
+}
+.equipment-service-checks {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--glass-border);
+}
+.equipment-service-heading {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  margin-bottom: 10px;
+}
+.equipment-service-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.equipment-service-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  transition: border-color var(--transition-fast), transform var(--transition-fast);
+}
+.equipment-service-row:hover {
+  border-color: rgba(99, 102, 241, 0.3);
+  transform: translateX(2px);
+}
+.equipment-service-name {
+  font-weight: 600;
+  color: var(--fg-secondary);
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.equipment-service-meta {
+  color: var(--fg-muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Responsive: carousels + invoice grid */
+@media (max-width: 1024px) {
+  .invoice-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 900px) {
+  .switcher-track,
+  .events-carousel-track {
+    grid-auto-columns: calc((100% - 18px) / 2);
+  }
+}
+@media (max-width: 640px) {
+  .switcher-track,
+  .events-carousel-track {
+    grid-auto-columns: calc((100% - 0px) / 1);
+  }
+  .invoice-grid { grid-template-columns: 1fr; }
+  .dashboard-container,
+  .member-dashboard,
+  .main-wrap.dashboard-container { padding: 20px; }
+  .equipment-service-meta { display: none; }
+}
+@media (max-width: 768px) {
+  .member-dashboard { padding: 20px; }
+}
+[data-theme="light"] .invoice-card,
+[data-theme="light"] .event-carousel-card {
+  background: #FFFFFF;
+}
+[data-theme="light"] .invoice-card:hover {
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+}
+[data-theme="light"] .equipment-service-row {
+  background: #F8FAFC;
 }

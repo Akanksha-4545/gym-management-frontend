@@ -351,45 +351,48 @@ export default function LandingPage({
       </div>
 
       <header className="apex-nav" role="banner">
-        <a className="apex-brand" href="#apex-top" aria-label="APEX ATHLETIC home">
-          <svg className="apex-monogram" viewBox="0 0 44 44" role="img" aria-label="APEX monogram">
-            <rect x="1" y="1" width="42" height="42" rx="9" fill="none" stroke="rgba(255,255,255,0.18)" />
-            <path d="M22 8 L34 34 L28.5 34 L22 19 L15.5 34 L10 34 Z" fill="#10B981" />
-            <line x1="16.5" y1="27" x2="27.5" y2="27" stroke="#6366F1" strokeWidth="3" />
-          </svg>
-          <span className="apex-brand-text">
-            <strong>APEX ATHLETIC</strong>
-            <small>ClubOS v2.4</small>
-          </span>
-        </a>
+        <div className="apex-nav-container">
+          <a className="apex-brand" href="#apex-top" aria-label="APEX ATHLETIC home">
+            <svg className="apex-monogram" viewBox="0 0 44 44" role="img" aria-label="APEX monogram">
+              <rect x="1" y="1" width="42" height="42" rx="9" fill="none" stroke="rgba(255,255,255,0.18)" />
+              <path d="M22 8 L34 34 L28.5 34 L22 19 L15.5 34 L10 34 Z" fill="#10B981" />
+              <line x1="16.5" y1="27" x2="27.5" y2="27" stroke="#6366F1" strokeWidth="3" />
+            </svg>
+            <span className="apex-brand-text">
+              <strong>APEX ATHLETIC</strong>
+              <small>ClubOS v2.4</small>
+            </span>
+          </a>
 
-        <nav className="apex-nav-links" aria-label="Landing sections">
-          <a href="#training-floors">Training Floors</a>
-          <a href="#memberships">Memberships</a>
-          <a href="#find-plan">Find Your Plan</a>
-          <a href="#portal-login">Portal Login</a>
-        </nav>
+          <nav className="apex-nav-links" aria-label="Landing sections">
+            <a href="#training-floors">Training Floors</a>
+            <a href="#memberships">Memberships</a>
+            <a href="#find-plan">Find Your Plan</a>
+            <a href="#portal-login">Portal Login</a>
+          </nav>
 
-        <div className="apex-nav-actions">
-          <button
-            type="button"
-            className="apex-btn apex-btn-ghost apex-theme-toggle"
-            onClick={handleToggleTheme}
-            aria-label={currentTheme === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode'}
-          >
-            {currentTheme === 'dark' ? '☀️ Light' : '🌙 Dark'}
-          </button>
-          <button type="button" className="apex-btn apex-btn-ghost" onClick={handleOpenBmi}>
-            Calculate BMI &amp; Macros
-          </button>
-          <button type="button" className="apex-btn apex-btn-primary" onClick={() => scrollToSection('portal-login')}>
-            Member &amp; Staff Login
-          </button>
+          <div className="apex-nav-actions">
+            <button
+              type="button"
+              className="apex-btn apex-btn-ghost apex-theme-toggle"
+              onClick={handleToggleTheme}
+              aria-label={currentTheme === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode'}
+            >
+              {currentTheme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+            </button>
+            <button type="button" className="apex-btn apex-btn-ghost" onClick={handleOpenBmi}>
+              Calculate BMI &amp; Macros
+            </button>
+            <button type="button" className="apex-btn apex-btn-primary" onClick={() => scrollToSection('portal-login')}>
+              Member &amp; Staff Login
+            </button>
+          </div>
         </div>
       </header>
 
       <main id="apex-top" className="apex-main">
-        <section className="apex-hero" aria-labelledby="apex-hero-title">
+        <div className="apex-container">
+          <section className="apex-hero" aria-labelledby="apex-hero-title">
           <div className="apex-hero-gradient" aria-hidden="true" />
           <div className="apex-hero-content" role="banner">
             <p className="apex-kicker fade-up" style={{ animationDelay: '0ms' }}>
@@ -426,10 +429,11 @@ export default function LandingPage({
               ))}
             </div>
           </div>
-        </section>
+          </section>
 
-        <section id="training-floors" className="apex-section" aria-labelledby="apex-floors-title">
-          <header className="apex-section-head">
+          <section id="training-floors" className="apex-section" aria-labelledby="apex-floors-title">
+            <div className="apex-container">
+              <header className="apex-section-head">
             <p className="apex-section-kicker">Training Floors</p>
             <h2 id="apex-floors-title">4 Purpose-Built Training Floors</h2>
             <p>Every zone is staffed, maintained and capacity-tracked inside ClubOS — live occupancy shown on each card.</p>
@@ -494,11 +498,13 @@ export default function LandingPage({
                 </article>
               )
             })}
-          </div>
-        </section>
+            </div>
+            </div>
+          </section>
 
-        <section id="memberships" className="apex-section" aria-labelledby="apex-membership-title">
-          <header className="apex-section-head">
+          <section id="memberships" className="apex-section" aria-labelledby="apex-membership-title">
+            <div className="apex-container">
+              <header className="apex-section-head">
             <p className="apex-section-kicker">Memberships</p>
             <h2 id="apex-membership-title">Choose Your Membership</h2>
             <p>Transparent tiered pricing — all plans include QR gate entry, app access, and real-time floor capacity. Upgrade or downgrade anytime.</p>
@@ -539,13 +545,15 @@ export default function LandingPage({
                 >
                   {tier.cta} <ArrowRight size={16} aria-hidden="true" />
                 </button>
-              </article>
-            ))}
-          </div>
-        </section>
+                </article>
+              ))}
+            </div>
+            </div>
+          </section>
 
-        <section id="find-plan" className="apex-section" aria-labelledby="apex-find-plan-title">
-          <header className="apex-section-head">
+          <section id="find-plan" className="apex-section" aria-labelledby="apex-find-plan-title">
+            <div className="apex-container">
+              <header className="apex-section-head">
             <p className="apex-section-kicker">Find Your Plan</p>
             <h2 id="apex-find-plan-title">Interactive Plan Customizer</h2>
             <p>Select your goal, weekly frequency and duration — live INR pricing, bonus free days and included zones update instantly with spring animation.</p>
@@ -690,11 +698,13 @@ export default function LandingPage({
               </button>
               <p className="apex-summary-note spring-text">No payment taken now — sign in below to lock this plan and finish joining.</p>
             </aside>
-          </div>
-        </section>
+              </div>
+            </div>
+          </section>
 
-        <section id="portal-login" className="apex-section apex-portal-section" aria-labelledby="apex-portal-title">
-          <header className="apex-section-head" style={{ maxWidth: '100%', textAlign: 'center', marginBottom: '48px' }}>
+          <section id="portal-login" className="apex-section apex-portal-section" aria-labelledby="apex-portal-title">
+            <div className="apex-container">
+              <header className="apex-section-head" style={{ maxWidth: '100%', textAlign: 'center', marginBottom: '48px' }}>
             <p className="apex-section-kicker">Portal Access</p>
             <h2 id="apex-portal-title">Unified Sign In</h2>
             <p>One secure gateway for athletes and club operations — role-based dashboards, instant QR entry, and real-time data sync.</p>
@@ -733,15 +743,13 @@ export default function LandingPage({
 
               <div className="apex-role-grid" role="radiogroup" aria-label="Select portal role">
                 {ROLE_OPTIONS.map((roleOpt) => (
-                  <label key={roleOpt.id} className={`apex-role-card ${role === roleOpt.id ? 'active' : ''}`}>
-                    <input
-                      type="radio"
-                      name="portal-role"
-                      value={roleOpt.id}
-                      checked={role === roleOpt.id}
-                      onChange={() => setRole(roleOpt.id)}
-                      aria-label={roleOpt.label}
-                    />
+                  <button
+                    key={roleOpt.id}
+                    type="button"
+                    className={`apex-role-card ${role === roleOpt.id ? 'active' : ''}`}
+                    onClick={(e) => { e.preventDefault(); setRole(roleOpt.id); }}
+                    aria-label={roleOpt.label}
+                  >
                     <span className="apex-role-card-inner">
                       <span className="apex-role-icon">
                         <roleOpt.icon size={20} aria-hidden="true" />
@@ -749,20 +757,20 @@ export default function LandingPage({
                       <span className="apex-role-label">{roleOpt.label}</span>
                       <span className="apex-role-desc">{roleOpt.desc}</span>
                     </span>
-                  </label>
+                  </button>
                 ))}
               </div>
 
               <div className="apex-demo-box">
                 <div className="apex-demo-box-head">
                   <span className="apex-demo-box-title">Demo Credentials Quick-Fill</span>
-                  <button
-                    type="button"
-                    className="apex-btn apex-btn-sm apex-btn-ghost"
-                    onClick={() => fillDemo(role)}
-                  >
-                    Fill Demo Details
-                  </button>
+                    <button
+                      type="button"
+                      className="apex-btn apex-btn-sm apex-btn-ghost"
+                      onClick={(e) => { e.preventDefault(); fillDemo(role); }}
+                    >
+                      Fill Demo Details
+                    </button>
                 </div>
                 <p className="apex-demo-box-note">
                   {role === 'member' && 'Member: rahul.sharma@apexathletic.in / Member@2024'}
@@ -819,12 +827,15 @@ export default function LandingPage({
                 <button type="button" className="apex-link" onClick={handleOpenBmi}>Calculate BMI &amp; Macros</button>
               </p>
             </div>
-          </div>
-        </section>
+            </div>
+            </div>
+          </section>
+        </div>
       </main>
 
       <footer className="apex-footer">
-        <div className="apex-footer-grid">
+        <div className="apex-container">
+          <div className="apex-footer-grid">
           <div className="apex-footer-brand">
             <span className="apex-brand">
               <svg className="apex-monogram" viewBox="0 0 44 44" role="img" aria-label="APEX monogram">
@@ -878,6 +889,7 @@ export default function LandingPage({
               </button>
             </p>
           </nav>
+          </div>
         </div>
         <div className="apex-footer-bottom">
           <span>APEX ATHLETIC · Apex ClubOS v2.4</span>
@@ -926,6 +938,14 @@ const LANDING_CSS = `
   100% { box-shadow: 0 0 0 4px rgba(16,185,129,0); }
 }
 
+.apex-container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding-inline: 28px;
+  padding-block: 56px;
+  overflow-x: hidden;
+}
+
 .apex-ticker {
   position: relative;
   background: linear-gradient(90deg, #070A11 0%, #090D16 50%, #070A11 100%);
@@ -956,11 +976,17 @@ const LANDING_CSS = `
 }
 
 .apex-nav {
-  position: sticky; top: 34px; z-index: 40;
-  display: flex; align-items: center; justify-content: space-between; gap: 24px;
-  padding: 14px clamp(18px, 4vw, 48px);
+  position: sticky; top: 0; z-index: 40;
+  height: 68px;
   background: rgba(9,13,22,0.88); backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.apex-nav-container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding-inline: 28px;
+  height: 100%;
+  display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: nowrap;
 }
 .apex-brand { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
 .apex-monogram { width: 42px; height: 42px; flex: none; }
@@ -977,7 +1003,7 @@ const LANDING_CSS = `
 }
 .apex-nav-links a:hover { color: #F8FAFC; }
 .apex-nav-links a:hover::after { width: 100%; }
-.apex-nav-actions { display: flex; gap: 10px; flex: none; }
+.apex-nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; width: auto; }
 .apex-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
@@ -992,6 +1018,7 @@ const LANDING_CSS = `
 .apex-btn-ghost { background: #111827; color: #F8FAFC; }
 .apex-btn-ghost:hover { border-color: rgba(16,185,129,0.55); color: #10B981; transform: translateY(-1px); }
 .apex-btn-block { width: 100%; }
+.apex-nav-actions .apex-btn { width: auto; flex: 0 0 auto; white-space: nowrap; padding: 8px 14px; border-radius: 10px; }
 .apex-btn-lg { padding: 14px 24px; font-size: 0.95rem; }
 .apex-btn-sm { padding: 6px 12px; font-size: 0.8rem; }
 
@@ -1055,7 +1082,7 @@ const LANDING_CSS = `
   width: 1px; height: 60%; background: rgba(255,255,255,0.08);
 }
 
-.apex-section { padding: 72px 0 24px; scroll-margin-top: 120px; }
+.apex-section { padding: 56px 0 24px; scroll-margin-top: 120px; }
 .apex-section-head { max-width: 720px; margin: 0 auto 48px; text-align: center; }
 .apex-section-head h2 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.9rem, 3.8vw, 2.6rem); line-height: 1.15; margin: 0 0 14px; }
 .apex-section-head p:not(.apex-section-kicker) { color: #94A3B8; line-height: 1.7; margin: 0; max-width: 56ch; margin-left: auto; margin-right: auto; }
@@ -1063,8 +1090,8 @@ const LANDING_CSS = `
 
 .apex-floors-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
 }
 .apex-floor-card {
   background: #111827; border: 1px solid rgba(255,255,255,0.08); border-radius: 20px;
@@ -1166,7 +1193,7 @@ const LANDING_CSS = `
   color: #F8FAFC; margin: 0 0 16px; padding: 0;
 }
 .apex-opt-grid { display: grid; gap: 14px; }
-.apex-opt-grid-4 { grid-template-columns: repeat(4, 1fr); }
+.apex-opt-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .apex-opt-grid-3 { grid-template-columns: repeat(3, 1fr); }
 .apex-opt { position: relative; display: block; cursor: pointer; min-width: 0; height: 100%; }
 .apex-opt input {
@@ -1179,15 +1206,15 @@ const LANDING_CSS = `
 }
 .apex-opt:hover .apex-opt-card {
   border-color: rgba(16,185,129,0.55);
-  transform: translateY(-6px) scale(1.02);
-  box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+  transform: translateY(-4px) scale(1.015);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.35), 0 0 24px rgba(16,185,129,0.15);
 }
-.apex-opt:active .apex-opt-card { transform: translateY(-3px) scale(0.995); }
+.apex-opt:active .apex-opt-card { transform: translateY(-2px) scale(0.995); }
 .apex-opt input:checked + .apex-opt-card {
   border-color: #10B981;
   animation: selectedRing 3s ease-in-out infinite;
   background: linear-gradient(160deg, rgba(16,185,129,0.14), rgba(99,102,241,0.10) 60%, #111827);
-  box-shadow: 0 0 0 1px rgba(16,185,129,0.45), 0 16px 36px rgba(0,0,0,0.35);
+  box-shadow: 0 0 0 1px rgba(16,185,129,0.45), 0 0 20px rgba(16,185,129,0.2), 0 16px 36px rgba(0,0,0,0.35);
 }
 @keyframes selectedRing {
   0%, 100% { box-shadow: 0 0 0 1px rgba(16,185,129,0.45), 0 16px 36px rgba(0,0,0,0.35); }
@@ -1210,7 +1237,7 @@ const LANDING_CSS = `
 }
 
 .apex-builder-summary {
-  position: sticky; top: 120px;
+  position: sticky; top: 92px; align-self: start;
   background: #111827; border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 28px;
   box-shadow: 0 24px 56px rgba(0,0,0,0.42);
 }
@@ -1229,6 +1256,7 @@ const LANDING_CSS = `
 .apex-summary-prices strong {
   font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.3rem, 2.5vw, 1.6rem); font-weight: 700;
   color: #F8FAFC; font-variant-numeric: tabular-nums; white-space: nowrap;
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .apex-summary-prices > div:first-child strong { color: #10B981; }
 .apex-summary-prices small { font-size: 0.75rem; font-weight: 700; color: #64748B; margin-left: 3px; }
@@ -1239,6 +1267,7 @@ const LANDING_CSS = `
   display: inline-flex; align-items: center; gap: 6px;
   background: #10B981; color: #090D16; font-size: 0.78rem; font-weight: 800;
   border-radius: 999px; padding: 7px 14px; font-variant-numeric: tabular-nums;
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .apex-bonus-badge-muted { background: rgba(148,163,184,0.16); color: #CBD5E1; }
 .apex-summary-zones { background: #090D16; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 18px; margin-bottom: 22px; }
@@ -1251,6 +1280,30 @@ const LANDING_CSS = `
 .apex-summary-zones li svg { color: #10B981; flex: none; margin-top: 3px; }
 .apex-builder-cta { padding: 14px 16px; }
 .apex-summary-note { color: #64748B; font-size: 0.8rem; line-height: 1.55; margin: 12px 0 0; text-align: center; }
+
+@keyframes btnShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.spring-cta {
+  position: relative;
+  overflow: hidden;
+  background-size: 200% 100%;
+}
+.spring-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    transparent 0%,
+    rgba(255,255,255,0.25) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: btnShimmer 2.5s ease-in-out infinite;
+  pointer-events: none;
+}
 
 .apex-portal-section { padding-bottom: 48px; }
 .apex-portal-split {
@@ -1286,28 +1339,30 @@ const LANDING_CSS = `
 }
 .apex-role-card {
   position: relative; cursor: pointer;
+  background: transparent; border: none; padding: 0; appearance: none; outline: none;
 }
-.apex-role-card input { position: absolute; inset: 0; opacity: 0; }
+.apex-role-card:focus-visible { outline: 2px solid #6366F1; outline-offset: 2px; border-radius: 14px; }
 .apex-role-card-inner {
   display: flex; flex-direction: column; gap: 6px;
-  background: #090D16; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px 18px;
-  transition: border-color 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.45s ease, transform 0.3s ease, box-shadow 0.45s ease;
+  background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 14px; padding: 16px 18px;
+  color: #F8FAFC;
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .apex-role-card:hover .apex-role-card-inner {
   border-color: rgba(16,185,129,0.5);
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(0,0,0,0.3);
 }
-.apex-role-card input:checked + .apex-role-card-inner {
-  border-color: #10B981;
-  background: linear-gradient(160deg, rgba(16,185,129,0.12), rgba(99,102,241,0.08) 60%, #090D16);
-  box-shadow: 0 0 0 1px rgba(16,185,129,0.4), 0 12px 28px rgba(0,0,0,0.35);
+.apex-role-card.active .apex-role-card-inner {
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.18), rgba(15, 23, 42, 0.96));
+  border: 1.5px solid #10B981;
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.22);
 }
 .apex-role-icon {
   display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
   border-radius: 10px; background: rgba(16,185,129,0.12); color: #10B981;
 }
-.apex-role-card input:checked + .apex-role-card-inner .apex-role-icon { background: #10B981; color: #090D16; }
+.apex-role-card.active .apex-role-icon { background: #10B981; color: #090D16; }
 .apex-role-label { font-weight: 800; color: #F8FAFC; font-size: 0.95rem; }
 .apex-role-desc { color: #64748B; font-size: 0.78rem; line-height: 1.5; }
 
@@ -1344,8 +1399,8 @@ const LANDING_CSS = `
 
 .apex-footer { border-top: 1px solid rgba(255,255,255,0.08); background: #070A11; }
 .apex-footer-grid {
-  max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 36px;
-  padding: 48px clamp(18px, 4vw, 48px) 36px;
+  max-width: 1360px; margin: 0 auto; display: grid; grid-template-columns: 1.5fr 1fr 1.1fr 0.9fr; gap: 32px; align-items: start;
+  padding: 48px 0 36px;
 }
 .apex-footer h3 { font-family: 'Space Grotesk', sans-serif; font-size: 0.82rem; letter-spacing: 0.12em; text-transform: uppercase; color: #E2E8F0; margin: 0 0 14px; }
 .apex-footer p { color: #94A3B8; font-size: 0.9rem; line-height: 1.7; margin: 0 0 8px; }
@@ -1360,7 +1415,7 @@ const LANDING_CSS = `
 }
 .apex-footer-link:hover { color: #10B981; }
 .apex-footer-bottom {
-  max-width: 1280px; margin: 0 auto; padding: 18px clamp(18px, 4vw, 48px) 26px;
+  max-width: 1360px; margin: 0 auto; padding: 18px 28px 26px;
   border-top: 1px solid rgba(255,255,255,0.08);
   display: flex; flex-wrap: wrap; gap: 10px 28px; justify-content: space-between;
   color: #64748B; font-size: 0.82rem; font-variant-numeric: tabular-nums;
@@ -1398,6 +1453,10 @@ const LANDING_CSS = `
   .apex-builder-summary { position: static; max-width: 560px; margin: 0 auto; }
   .apex-portal-split { grid-template-columns: 1fr; }
   .apex-portal-form-card { position: static; }
+  .apex-footer-grid { grid-template-columns: repeat(2, 1fr); gap: 24px; }
+}
+@media (max-width: 1100px) {
+  .apex-floors-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1020px) {
   .apex-nav-links { display: none; }
@@ -1408,9 +1467,11 @@ const LANDING_CSS = `
   .apex-hero { min-height: 640px; border-radius: 0 0 24px 24px; }
   .apex-headline { max-width: 18ch; }
 }
+@media (max-width: 768px) {
+  .apex-footer-grid { grid-template-columns: repeat(2, 1fr); gap: 24px; }
+}
 @media (max-width: 600px) {
   .apex-telemetry-bar, .apex-telemetry-grid { grid-template-columns: 1fr; }
-}
   .apex-floors-grid { grid-template-columns: 1fr; }
   .apex-opt-grid-4 { grid-template-columns: 1fr; }
   .apex-opt-grid-2 { grid-template-columns: 1fr; }
@@ -1552,13 +1613,13 @@ const LANDING_CSS = `
 [data-theme="light"] .apex-portal-highlights li { color: #475569; }
 [data-theme="light"] .apex-portal-highlights li svg { color: #059669; }
 [data-theme="light"] .apex-portal-form-card { background: #FFFFFF; border: 1px solid #E2E8F0; box-shadow: 0 4px 16px rgba(15,23,42,0.05); }
-[data-theme="light"] .apex-role-card-inner { background: #F8FAFC; border: 1px solid #E2E8F0; }
+[data-theme="light"] .apex-role-card-inner { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.16); color: #F8FAFC; }
 [data-theme="light"] .apex-role-card:hover .apex-role-card-inner { border-color: #10B981; box-shadow: 0 8px 24px rgba(15,23,42,0.1); }
-[data-theme="light"] .apex-role-card input:checked + .apex-role-card-inner { border-color: #10B981; background: linear-gradient(160deg, #ECFDF5, #EEF2FF 60%, #F8FAFC); box-shadow: 0 0 0 1px rgba(16,185,129,0.4), 0 12px 28px rgba(15,23,42,0.1); }
-[data-theme="light"] .apex-role-icon { background: rgba(16,185,129,0.12); color: #059669; }
-[data-theme="light"] .apex-role-card input:checked + .apex-role-card-inner .apex-role-icon { background: #10B981; color: #FFFFFF; }
-[data-theme="light"] .apex-role-label { color: #0F172A; }
-[data-theme="light"] .apex-role-desc { color: #475569; }
+[data-theme="light"] .apex-role-card.active .apex-role-card-inner { background: linear-gradient(145deg, rgba(16, 185, 129, 0.18), rgba(15, 23, 42, 0.96)); border: 1.5px solid #10B981; box-shadow: 0 0 24px rgba(16, 185, 129, 0.22); }
+[data-theme="light"] .apex-role-icon { background: rgba(16,185,129,0.12); color: #10B981; }
+[data-theme="light"] .apex-role-card.active .apex-role-icon { background: #10B981; color: #090D16; }
+[data-theme="light"] .apex-role-label { color: #F8FAFC; }
+[data-theme="light"] .apex-role-desc { color: #94A3B8; }
 [data-theme="light"] .apex-demo-box { background: #F8FAFC; border: 1px solid #E2E8F0; }
 [data-theme="light"] .apex-demo-box-title { color: #0F172A; }
 [data-theme="light"] .apex-demo-box-note { color: #475569; }
