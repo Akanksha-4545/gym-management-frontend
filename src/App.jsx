@@ -6,7 +6,8 @@ import * as mock from './data/mockData.js'
 import {
   LayoutDashboard, Users, Dumbbell, ClipboardList, Salad, CalendarCheck,
   Wrench, Calendar, CreditCard, Search, Menu, X, ChevronRight, Activity,
-  CheckCircle2, Plus, Timer, Target, Droplets, Zap, Leaf, Dumbbell as DumbbellIcon
+  CheckCircle2, Plus, Timer, Target, Droplets, Zap, Leaf, Dumbbell as DumbbellIcon,
+  Sparkles, Heart, Utensils, CircleCheck
 } from 'lucide-react'
 import './App.css'
 
@@ -95,7 +96,8 @@ const SEARCH_RECORD_SOURCES = [
 const STATUS_COLORS = { 
   active: '#10B981', paid: '#10B981', working: '#10B981', completed: '#10B981', 
   pending: '#F59E0B', maintenance: '#F59E0B', upcoming: '#F59E0B', 
-  inactive: '#94A3B8', expired: '#EF4444', checked_in: '#06B6D4', checked_out: '#94A3B8' 
+  inactive: '#94A3B8', expired: '#EF4444', checked_in: '#06B6D4', checked_out: '#94A3B8',
+  confirmed: '#10B981'
 }
 const ZONE_COLORS = { 
   strength: '#EF4444', hiit: '#EF4444', weights: '#EF4444', 
@@ -153,7 +155,7 @@ function Toast({ toasts, onDismiss }) {
 }
 
 /* ==========================================================================
-   SVG Circular Progress Ring Component - FIXED ALIGNMENT
+   SVG Circular Progress Ring Component
    ========================================================================== */
 function CircularProgress({ 
   progress, 
@@ -237,7 +239,10 @@ function CircularProgress({
    Member Portal: Dual Concentric Circular Progress Ring - Workout & Kcal
    Outer ring (r="56", strokeWidth="9"): Workout % — Indigo #6366F1
    Inner ring (r="43", strokeWidth="8"): Kcal Target % — Emerald #10B981
-   Centered label stack: WORKOUT % and KCAL target, zero overlap with rings
+   Centered label stack: WORKOUT % and KCAL target using position: relative wrapper 
+   with position: absolute; inset: 0; display: flex; flex-direction: column; 
+   align-items: center; justify-content: center; overlay
+   Color legend pill directly underneath
    ========================================================================== */
 function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
   const size = 132
@@ -252,7 +257,7 @@ function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
   const kcalOffset = innerCircumference - (Math.min(100, Math.max(0, kcalPct)) / 100) * innerCircumference
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+    <div className="dual-progress-wrapper" style={{ position: 'relative', width: size, height: size }}>
       <svg
         viewBox="0 0 132 132"
         style={{ width: size, height: size, display: 'block', flexShrink: 0 }}
@@ -304,79 +309,162 @@ function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
           }}
         />
       </svg>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', textAlign: 'center' }}>
+      <div className="dual-progress-center" style={{
+        position: 'absolute',
+        inset: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        pointerEvents: 'none',
+        textAlign: 'center',
+        gap: '2px'
+      }}>
         <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '1.1rem', fontWeight: 800, color: 'var(--fg-primary)', lineHeight: 1.1 }}>{`${Math.round(workoutPct)}%`}</div>
         <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-muted)' }}>WORKOUT</div>
         <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '1.1rem', fontWeight: 800, color: 'var(--fg-primary)', lineHeight: 1.1 }}>{kcalTarget}</div>
         <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-muted)' }}>KCAL</div>
+      </div>
+      <div className="dual-progress-legend" style={{ 
+        display: 'flex', 
+        gap: '12px', 
+        marginTop: '10px', 
+        justifyContent: 'center',
+        flexWrap: 'wrap'
+      }}>
+        <span className="legend-pill" style={{ 
+          display: 'inline-flex', 
+          alignItems: 'center', 
+          gap: '6px', 
+          padding: '4px 10px', 
+          borderRadius: '999px',
+          background: 'rgba(99,102,241,0.15)',
+          border: '1px solid rgba(99,102,241,0.3)',
+          fontSize: '0.65rem',
+          fontWeight: 700,
+          color: '#6366F1',
+          letterSpacing: '0.04em',
+          textTransform: 'uppercase'
+        }}>
+          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#6366F1' }} />
+          Workout Ring
+        </span>
+        <span className="legend-pill" style={{ 
+          display: 'inline-flex', 
+          alignItems: 'center', 
+          gap: '6px', 
+          padding: '4px 10px', 
+          borderRadius: '999px',
+          background: 'rgba(16,185,129,0.15)',
+          border: '1px solid rgba(16,185,129,0.3)',
+          fontSize: '0.65rem',
+          fontWeight: 700,
+          color: '#10B981',
+          letterSpacing: '0.04em',
+          textTransform: 'uppercase'
+        }}>
+          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10B981' }} />
+          Kcal Ring
+        </span>
       </div>
     </div>
   )
 }
 
 /* ==========================================================================
-   Member Portal: Nutrition & Meal Prep Recipes (filterable, expandable)
+   Member Portal: Nutrition & Meal Prep Recipes - Indian High-Protein & Low-Carb
+   Dedicated top image containers (height: 170px; overflow: hidden;)
+   align-items: start on grid so expanding one recipe never stretches neighbors
+   Smooth hover/accordion CSS transitions
    ========================================================================== */
 const MEAL_FILTERS = ['High Protein', 'Low Carb', 'Post-Workout']
 
-const MEAL_RECIPES = [
+const INDIAN_MEAL_RECIPES = [
   {
-    id: 'tandoori-chicken-quinoa-bowl',
-    name: 'Grilled Tandoori Chicken & Quinoa Bowl',
+    id: 'tandoori-chicken-quinoa',
+    name: 'Tandoori Chicken Tikka & Mint Quinoa Bowl',
     img: 'https://images.pexels.com/photos/2338407/pexels-photo-2338407.jpeg?auto=compress&cs=tinysrgb&w=600',
     protein: 44,
     kcal: 460,
     categories: ['High Protein', 'Post-Workout'],
     time: '25 min',
-    ingredients: ['200g chicken breast', '120g cooked quinoa', 'Greek yogurt, tandoori masala & lemon', 'Cucumber, chopped mint & coriander'],
-    instructions: 'Marinate the chicken in yogurt and tandoori spices for 15 minutes, grill until charred, slice and serve over warm quinoa with cucumber, mint and a squeeze of lemon.',
+    ingredients: [
+      '200g chicken breast, cubed',
+      '120g cooked quinoa',
+      '3 tbsp Greek yogurt + 1 tbsp tandoori masala + lemon juice',
+      'Cucumber, mint & coriander chutney',
+      'Red onion & bell pepper, grilled'
+    ],
+    instructions: 'Marinate chicken in yogurt and tandoori spices for 15 minutes. Grill until charred. Toss quinoa with mint, lemon zest and olive oil. Serve chicken over quinoa with grilled veggies and mint-coriander chutney.',
+    macroSplit: { protein: 44, carbs: 38, fat: 16 }
   },
   {
-    id: 'paneer-tikka-avocado-salad',
-    name: 'Paneer Tikka & Avocado Salad',
+    id: 'paneer-bhurji-avocado',
+    name: 'Paneer Bhurji & Avocado Kachumber Salad',
     img: 'https://images.pexels.com/photos/1213710/pexels-photo-1213710.jpeg?auto=compress&cs=tinysrgb&w=600',
     protein: 32,
     kcal: 390,
     categories: ['High Protein', 'Low Carb'],
     time: '18 min',
-    ingredients: ['180g paneer cubes', '1/2 avocado, sliced', 'Mixed greens & cherry tomatoes', 'Tikka masala, lime juice & olive oil'],
-    instructions: 'Char the marinated paneer tikka on a hot pan, then toss warm paneer over greens, avocado and tomatoes with a lime-olive oil dressing.',
+    ingredients: [
+      '180g paneer, crumbled',
+      '1/2 avocado, diced',
+      'Mixed greens, cherry tomato, red onion, cucumber',
+      'Tikka masala, cumin, turmeric, green chili',
+      'Lime juice, olive oil, chaat masala'
+    ],
+    instructions: 'Sauté cumin, onion, tomato, spices until fragrant. Add crumbled paneer, cook 3 minutes. Toss greens, avocado, cucumber with lime-olive oil dressing. Top with warm paneer bhurji and sprinkle chaat masala.',
+    macroSplit: { protein: 32, carbs: 12, fat: 24 }
   },
   {
-    id: 'egg-white-spinach-omelette',
-    name: 'Egg White & Spinach Omelette',
+    id: 'soya-moong-chilla',
+    name: 'Soya Chunk & Moong Dal Chilla Stack',
     img: 'https://images.pexels.com/photos/566566/pexels-photo-566566.jpeg?auto=compress&cs=tinysrgb&w=600',
-    protein: 28,
-    kcal: 260,
-    categories: ['High Protein', 'Low Carb', 'Post-Workout'],
-    time: '10 min',
-    ingredients: ['4 egg whites + 1 whole egg', '2 handfuls baby spinach', 'Cherry tomatoes & herbs', 'Low-fat cheese (optional)'],
-    instructions: 'Sauté spinach and tomatoes, pour in the whisked eggs, cook until just set and fold. Serve hot with your favourite herbs.',
+    protein: 38,
+    kcal: 410,
+    categories: ['High Protein', 'Post-Workout'],
+    time: '22 min',
+    ingredients: [
+      '60g soya chunks, boiled & minced',
+      '100g moong dal, soaked 4h & ground to batter',
+      'Spinach, grated carrot, green chili, coriander',
+      'Greek yogurt mint dip',
+      'Tomato & onion salsa'
+    ],
+    instructions: 'Make chillas from moong dal batter with veggies. Layer chilla, soya mince, chilla. Serve stacked with yogurt mint dip and tomato salsa. High protein vegetarian powerhouse.',
+    macroSplit: { protein: 38, carbs: 35, fat: 12 }
   },
   {
-    id: 'miso-salmon-greens-bowl',
-    name: 'Miso Salmon & Greens Bowl',
+    id: 'masala-egg-sprouts',
+    name: 'Masala Egg Bhurji & Sprouted Moong Chaat',
     img: 'https://images.pexels.com/photos/3763847/pexels-photo-3763847.jpeg?auto=compress&cs=tinysrgb&w=600',
-    protein: 38,
-    kcal: 420,
+    protein: 35,
+    kcal: 380,
     categories: ['High Protein', 'Low Carb', 'Post-Workout'],
-    time: '20 min',
-    ingredients: ['160g salmon fillet', 'Miso paste, ginger & garlic', 'Steamed broccoli & edamame', 'Sesame seeds & spring onion'],
-    instructions: 'Glaze the salmon with miso, ginger and garlic, bake until flaky, then serve over steamed greens with sesame and spring onion.',
+    time: '12 min',
+    ingredients: [
+      '4 eggs (3 whites + 1 whole)',
+      '100g sprouted moong',
+      'Onion, tomato, green chili, turmeric, garam masala',
+      'Pomegranate seeds, sev (optional), coriander',
+      'Lemon juice, chat masala'
+    ],
+    instructions: 'Scramble eggs with onions, tomatoes, spices until fluffy. Toss sprouted moong with pomegranate, onion, tomato, lemon, chaat masala. Plate egg bhurji alongside chaat. Sprinkle sev if using.',
+    macroSplit: { protein: 35, carbs: 18, fat: 18 }
   },
 ]
 
 function MemberMealRecipes() {
   const [activeFilter, setActiveFilter] = useState('High Protein')
   const [expandedRecipeId, setExpandedRecipeId] = useState(null)
-  const visibleMeals = MEAL_RECIPES.filter((meal) => meal.categories.includes(activeFilter))
+  const visibleMeals = INDIAN_MEAL_RECIPES.filter((meal) => meal.categories.includes(activeFilter))
 
   const toggleRecipe = (id) => setExpandedRecipeId((prev) => (prev === id ? null : id))
 
   return (
     <div className="card glass-card border-glow" style={{ gridColumn: '1 / -1' }}>
       <h3 className="card-title">Nutrition &amp; Meal Prep Recipes</h3>
-      <p className="card-sub">Protein-packed, low-carb and post-workout meals from your diet plan — tap a recipe to see ingredients.</p>
+      <p className="card-sub">Authentic Indian high-protein &amp; low-carb meals from your diet plan — tap a recipe to expand.</p>
       <div aria-label="Meal recipe filters" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '14px 0 18px' }}>
         {MEAL_FILTERS.map((filter) => (
           <button
@@ -399,39 +487,89 @@ function MemberMealRecipes() {
           </button>
         ))}
       </div>
-      <div className="meal-recipes-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '16px', alignItems: 'start' }}>
+      <div className="meal-recipes-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', alignItems: 'start' }}>
         {visibleMeals.map((meal, i) => (
-          <article key={meal.id} className={`meal-card glass-card ${expandedRecipeId === meal.id ? 'expanded' : ''}`} style={{ overflow: 'hidden', borderRadius: '14px', display: 'flex', flexDirection: 'column', animationDelay: `${i * 120}ms` }}>
-            <img
-              src={meal.img}
-              alt={meal.name}
-              loading="lazy"
-              className="meal-img"
-              style={{ width: '100%', height: '150px', objectFit: 'cover', display: 'block', transition: 'transform 0.4s ease' }}
-              onError={(e) => { e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E' }}
-            />
-            <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
-              <h4 style={{ margin: 0, fontSize: '1rem', color: 'var(--fg-primary)' }}>{meal.name}</h4>
-              <div style={{ fontWeight: 800, color: '#10B981', fontSize: '0.9rem' }}>{`${meal.protein}g Protein / ${meal.kcal} kcal`}</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--fg-muted)' }}>{`${meal.time} · ${meal.categories.join(' • ')}`}</div>
+          <article 
+            key={meal.id} 
+            className={`meal-card glass-card ${expandedRecipeId === meal.id ? 'expanded' : ''}`}
+            style={{ 
+              overflow: 'hidden', 
+              borderRadius: '16px', 
+              display: 'flex', 
+              flexDirection: 'column', 
+              animationDelay: `${i * 100}ms`,
+              animation: 'fadeUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both'
+            }}
+          >
+            <div className="meal-image-wrapper" style={{ 
+              position: 'relative', 
+              height: '170px', 
+              overflow: 'hidden',
+              borderRadius: '16px 16px 0 0'
+            }}>
+              <img
+                src={meal.img}
+                alt={meal.name}
+                loading="lazy"
+                className="meal-img"
+                style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  objectFit: 'cover', 
+                  display: 'block', 
+                  transition: 'transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)' 
+                }}
+                onError={(e) => { e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E' }}
+              />
+            </div>
+            <div style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
+                <h4 style={{ margin: 0, fontSize: '1.02rem', color: 'var(--fg-primary)', lineHeight: 1.3 }}>{meal.name}</h4>
+                <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#6366F1', background: 'rgba(99,102,241,0.12)', padding: '3px 8px', borderRadius: '999px', whiteSpace: 'nowrap' }}>{meal.time}</span>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', fontSize: '0.75rem' }}>
+                <span style={{ fontWeight: 800, color: '#10B981' }}>{`${meal.protein}g Protein`}</span>
+                <span style={{ color: 'var(--fg-secondary)' }}>{`${meal.kcal} kcal`}</span>
+                <span style={{ color: 'var(--fg-muted)' }}>{meal.categories.join(' • ')}</span>
+              </div>
+              <div className="macro-preview" style={{ 
+                display: 'flex', 
+                gap: '8px', 
+                marginTop: '4px',
+                paddingTop: '8px',
+                borderTop: '1px solid rgba(148,163,184,0.12)'
+              }}>
+                <span style={{ fontSize: '0.65rem', color: 'var(--fg-muted)' }}>Macros:</span>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#6366F1' }}>P {meal.macroSplit.protein}g</span>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#F59E0B' }}>C {meal.macroSplit.carbs}g</span>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#10B981' }}>F {meal.macroSplit.fat}g</span>
+              </div>
               <button
                 type="button"
                 className="btn-ghost sm"
                 aria-expanded={expandedRecipeId === meal.id}
                 onClick={() => toggleRecipe(meal.id)}
-                style={{ marginTop: 'auto', alignSelf: 'flex-start' }}
+                style={{ marginTop: 'auto', alignSelf: 'flex-start', padding: '6px 12px' }}
               >
-                {'View Recipe & Ingredients'}
+                {expandedRecipeId === meal.id ? 'Hide Recipe' : 'View Recipe &amp; Ingredients'}
               </button>
-              <div className={`recipe-detail ${expandedRecipeId === meal.id ? 'open' : ''}`} style={{ fontSize: '0.85rem', color: 'var(--fg-secondary)' }}>
-                  <strong style={{ color: 'var(--fg-primary)' }}>Ingredients</strong>
-                  <ul style={{ margin: '6px 0 8px', paddingLeft: '18px', maxHeight: expandedRecipeId === meal.id ? '200px' : 0, overflow: expandedRecipeId === meal.id ? 'auto' : 'hidden', transition: 'max-height 0.4s ease' }}>
-                    {meal.ingredients.map((ingredient) => (
-                      <li key={ingredient}>{ingredient}</li>
-                    ))}
-                  </ul>
-                  <p style={{ margin: 0, lineHeight: 1.55, maxHeight: expandedRecipeId === meal.id ? '300px' : 0, overflow: expandedRecipeId === meal.id ? 'visible' : 'hidden', transition: 'max-height 0.4s ease' }}>{meal.instructions}</p>
-                </div>
+              <div className={`recipe-detail ${expandedRecipeId === meal.id ? 'open' : ''}`} style={{ 
+                fontSize: '0.85rem', 
+                color: 'var(--fg-secondary)',
+                maxHeight: expandedRecipeId === meal.id ? '500px' : 0,
+                opacity: expandedRecipeId === meal.id ? 1 : 0,
+                overflow: expandedRecipeId === meal.id ? 'visible' : 'hidden',
+                transition: 'max-height 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease, margin-top 0.3s ease',
+                marginTop: expandedRecipeId === meal.id ? '8px' : 0
+              }}>
+                <strong style={{ color: 'var(--fg-primary)', display: 'block', marginBottom: '6px' }}>Ingredients</strong>
+                <ul style={{ margin: '6px 0 10px', paddingLeft: '18px', lineHeight: 1.7 }}>
+                  {meal.ingredients.map((ingredient) => (
+                    <li key={ingredient}>{ingredient}</li>
+                  ))}
+                </ul>
+                <p style={{ margin: 0, lineHeight: 1.6 }}>{meal.instructions}</p>
+              </div>
             </div>
           </article>
         ))}
@@ -441,7 +579,9 @@ function MemberMealRecipes() {
 }
 
 /* ==========================================================================
-   Member Portal: Activities & Events (filterable, one-click join)
+   Member Portal: Interactive Activity & Events Selector
+   Category filters (All, Strength, Cardio, Wellness) + live Join Event / Registered buttons
+   Smooth bounce feedback on registration toggle
    ========================================================================== */
 const ACTIVITY_FILTERS = ['All', 'Strength', 'Cardio', 'Wellness']
 
@@ -452,20 +592,26 @@ const CLUB_ACTIVITIES = [
     categories: ['Wellness'],
     meta: 'Mon & Wed · 6:30 AM · Yoga Studio',
     detail: '60 min flow · Mats provided',
+    icon: Leaf,
+    color: '#10B981'
   },
   {
-    id: 'hiit-battle-ropes-bootcamp',
+    id: 'hiit-battle-ropes',
     title: 'HIIT & Battle Ropes Boot Camp',
     categories: ['Strength', 'Cardio'],
     meta: 'Tue & Thu · 7:00 PM · Turf Zone',
     detail: '45 min intervals · All levels',
+    icon: Zap,
+    color: '#06B6D4'
   },
   {
-    id: 'body-composition-nutrition-clinic',
+    id: 'body-comp-nutrition',
     title: 'Body Composition & Nutrition Clinic',
     categories: ['Wellness'],
     meta: 'Saturday · 11:00 AM · Recovery Lab',
     detail: 'InBody scan + 1:1 nutrition review',
+    icon: Heart,
+    color: '#F59E0B'
   },
   {
     id: 'weekend-swim-relay',
@@ -473,6 +619,26 @@ const CLUB_ACTIVITIES = [
     categories: ['Cardio'],
     meta: 'Sunday · 9:00 AM · 25m Lap Pool',
     detail: 'Team relay laps · Coach-led',
+    icon: Droplets,
+    color: '#3B82F6'
+  },
+  {
+    id: 'strength-olympic-lifting',
+    title: 'Olympic Lifting Technique Workshop',
+    categories: ['Strength'],
+    meta: 'Mon & Fri · 6:00 PM · Strength Deck',
+    detail: 'Snatch & Clean-Jerq progression',
+    icon: DumbbellIcon,
+    color: '#EF4444'
+  },
+  {
+    id: 'mobility-flow-sunday',
+    title: 'Sunday Mobility Flow',
+    categories: ['Wellness', 'Cardio'],
+    meta: 'Sunday · 10:00 AM · Yoga Studio',
+    detail: 'Full-body mobility + breathwork',
+    icon: Sparkles,
+    color: '#8B5CF6'
   },
 ]
 
@@ -483,10 +649,10 @@ function MemberActivities({ joinedEvents = {}, onToggleEvent }) {
     : CLUB_ACTIVITIES.filter((activity) => activity.categories.includes(activeCategory))
 
   return (
-    <div className="ep-section">
-      <div className="ep-title">Activities &amp; Events</div>
-      <p style={{ margin: '2px 0 6px', fontSize: '0.82rem', color: 'var(--fg-muted)' }}>Upcoming club activities &amp; workshops — pick a category and join in one click.</p>
-      <div aria-label="Activity category filters" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '6px 0 10px' }}>
+    <div className="ep-section card glass-card border-glow" style={{ gridColumn: '1 / -1' }}>
+      <div className="ep-title" style={{ marginBottom: '4px' }}>Activities &amp; Events</div>
+      <p style={{ margin: '2px 0 10px', fontSize: '0.82rem', color: 'var(--fg-muted)' }}>Upcoming club activities &amp; workshops — filter by category and join in one click.</p>
+      <div aria-label="Activity category filters" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '6px 0 14px' }}>
         {ACTIVITY_FILTERS.map((category) => (
           <button
             key={category}
@@ -510,28 +676,53 @@ function MemberActivities({ joinedEvents = {}, onToggleEvent }) {
       </div>
       {visibleActivities.map((activity, i) => {
         const joined = !!joinedEvents[activity.id]
+        const Icon = activity.icon
         return (
           <div
             key={activity.id}
-            className={`ep-item glass-card border-glow ${joined ? 'registered-bg' : ''}`}
+            className={`ep-item glass-card ${joined ? 'registered-bg' : ''}`}
             style={{ 
-              animationDelay: `${i * 100}ms`,
+              animationDelay: `${i * 80}ms`,
+              animation: 'fadeUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both',
               borderColor: joined ? 'rgba(16,185,129,0.6)' : undefined,
-              animation: joined ? 'btnBounce 0.35s cubic-bezier(0.17, 0.67, 0.83, 0.67)' : undefined
+              animation: joined ? 'btnBounce 0.35s cubic-bezier(0.17, 0.67, 0.83, 0.67), fadeUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both' : 'fadeUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both'
             }}
           >
-            <div>
-              <div className="ep-name">{activity.title}</div>
-              <div className="ep-meta">{activity.meta}</div>
-              <div className="ep-meta">{`${activity.categories.join(' • ')} · ${activity.detail}`}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
+              <div style={{ 
+                width: '40px', 
+                height: '40px', 
+                borderRadius: '10px', 
+                background: `${activity.color}20`, 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                <Icon size={18} style={{ color: activity.color }} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div className="ep-name" style={{ fontWeight: 700, color: 'var(--fg-primary)', fontSize: '0.92rem' }}>{activity.title}</div>
+                <div className="ep-meta" style={{ fontSize: '0.78rem', color: 'var(--fg-secondary)', marginTop: '2px' }}>{activity.meta}</div>
+                <div className="ep-meta" style={{ fontSize: '0.72rem', color: 'var(--fg-muted)', marginTop: '2px' }}>{`${activity.categories.join(' • ')} · ${activity.detail}`}</div>
+              </div>
             </div>
             <button
               type="button"
               className={`btn-reg ${joined ? 'registered' : ''}`}
               aria-pressed={joined}
               onClick={() => onToggleEvent && onToggleEvent(activity.id)}
+              style={{ 
+                transition: 'all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                minWidth: '120px'
+              }}
             >
-              {joined ? 'Registered ✓' : 'Join Event'}
+              {joined ? (
+                <>
+                  <CircleCheck size={14} style={{ marginRight: '4px' }} />
+                  Registered
+                </>
+              ) : 'Join Event'}
             </button>
           </div>
         )
@@ -570,21 +761,37 @@ function useCountUp(end, duration = 1200, delay = 0) {
 
 /* ==========================================================================
    SVG Bar Chart Component (Staff Dashboard) - FIXED Y-AXIS & TOOLTIP
+   Y-axis runs cleanly from ₹36k at top to ₹0k at bottom with @keyframes barGrow
    ========================================================================== */
 function WeeklyChart() {
-  const data = [
-    { day: 'Mon', checkins: 42, revenue: 18500 },
-    { day: 'Tue', checkins: 38, revenue: 16200 },
-    { day: 'Wed', checkins: 55, revenue: 22100 },
-    { day: 'Thu', checkins: 48, revenue: 19800 },
-    { day: 'Fri', checkins: 67, revenue: 28400 },
-    { day: 'Sat', checkins: 89, revenue: 35600 },
-    { day: 'Sun', checkins: 34, revenue: 14200 },
-  ]
+  // Dynamically compute from Payment data
+  const daysOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  const dayMap = {}
   
-  // Fixed scales so Y-axis tops out at 90 check-ins / ₹36k revenue
-  const maxCheckins = 90
-  const maxRevenue = 36000
+  mock.Payment.forEach(p => {
+    const date = new Date(p.pay_date)
+    const day = daysOrder[date.getDay() === 0 ? 6 : date.getDay() - 1] // Adjust for Sun=0
+    if (!dayMap[day]) dayMap[day] = { checkins: 0, revenue: 0 }
+    dayMap[day].revenue += Number(p.amount)
+  })
+  
+  // Add some check-in data from Attendance (distributed across week)
+  mock.Attendance.forEach(a => {
+    const date = new Date(a.visit_date)
+    const day = daysOrder[date.getDay() === 0 ? 6 : date.getDay() - 1]
+    if (!dayMap[day]) dayMap[day] = { checkins: 0, revenue: 0 }
+    dayMap[day].checkins += 1
+  })
+  
+  const data = daysOrder.map(day => ({
+    day,
+    checkins: dayMap[day]?.checkins || 0,
+    revenue: dayMap[day]?.revenue || 0
+  }))
+  
+  // Ensure minimum values for visualization
+  const maxCheckins = Math.max(90, ...data.map(d => d.checkins))
+  const maxRevenue = Math.max(36000, ...data.map(d => d.revenue))
   const chartHeight = 220
   const yTicks = [1, 0.75, 0.5, 0.25, 0]
   const tickY = (tick) => 40 + chartHeight * (1 - tick)
@@ -632,7 +839,7 @@ function WeeklyChart() {
           </filter>
         </defs>
         
-        {/* Grid lines - horizontal (tick 1 at top, tick 0 at bottom) */}
+        {/* Grid lines - horizontal (tick 1 at top = max, tick 0 at bottom = 0) */}
         <g className="chart-grid">
           {yTicks.map((tick) => (
             <line 
@@ -646,7 +853,7 @@ function WeeklyChart() {
           ))}
         </g>
         
-        {/* Y-axis labels - Check-ins (left): 90 at the top, 0 at the bottom */}
+        {/* Y-axis labels - Check-ins (left): max at top, 0 at bottom */}
         <g className="chart-axis">
           {yTicks.map((tick) => (
             <text 
@@ -663,7 +870,7 @@ function WeeklyChart() {
           ))}
         </g>
         
-        {/* Y-axis labels - Revenue (right): ₹36k at the top, ₹0k at the bottom */}
+        {/* Y-axis labels - Revenue (right): ₹36k at top, ₹0k at bottom */}
         <g className="chart-axis">
           {yTicks.map((tick) => (
             <text 
@@ -701,7 +908,7 @@ function WeeklyChart() {
                   fill="transparent"
                   pointerEvents="all"
                 />
-                {/* Check-ins bar - WIDENED SPACING */}
+                {/* Check-ins bar */}
                 <rect
                   className="chart-bar workout"
                   x={x}
@@ -718,7 +925,7 @@ function WeeklyChart() {
                     animationDelay: `${i * 100}ms`
                   }}
                 />
-                {/* Revenue bar - WIDENED SPACING */}
+                {/* Revenue bar */}
                 <rect
                   className="chart-bar revenue"
                   x={x + barWidth * 0.65}
@@ -751,7 +958,7 @@ function WeeklyChart() {
           })}
         </g>
         
-        {/* Interactive Glassmorphic Hover Tooltip (follows the hovered day, clamped inside chart) */}
+        {/* Interactive Glassmorphic Hover Tooltip */}
         {hoveredIndex !== null && (() => {
           const hovered = data[hoveredIndex]
           const tooltipWidth = 132
@@ -924,17 +1131,16 @@ function ExploreZones({ activeZone, onZoneChange }) {
 }
 
 /* ==========================================================================
-   Staff Dashboard Hero Strip with Gym Photography
+   Staff Dashboard Hero Strip with Gym Photography - BRIGHT & CLEAR
    ========================================================================== */
 function StaffHeroStrip() {
   return (
     <div className="staff-hero-strip">
       <img 
         src="https://images.pexels.com/photos/1552242/pexels-photo-1552242.jpeg?auto=compress&cs=tinysrgb&w=1600" 
-        alt="Gym club" 
+        alt="Apex Athletic training floor - bright gym photography"
         className="staff-hero-image"
         loading="eager"
-      onError={(e)=>{e.currentTarget.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E'}}
       />
       <div className="staff-hero-overlay">
         <div className="staff-hero-gradient"></div>
@@ -944,7 +1150,7 @@ function StaffHeroStrip() {
 }
 
 /* ==========================================================================
-   KPI Card with Animated Count-Up
+   KPI Card with Animated Count-Up - Staggered fade-up animations
    ========================================================================== */
 function KPICard({ label, value, trend, icon: Icon, color, delay = 0, onClick }) {
   const numericValue = parseInt(value.replace(/[^0-9]/g, '')) || 0
@@ -969,12 +1175,17 @@ function KPICard({ label, value, trend, icon: Icon, color, delay = 0, onClick })
 }
 
 /* ==========================================================================
-   Plan Distribution Bars with Animation
+   Plan Distribution Bars with Animation - Computed from member_membership
    ========================================================================== */
 function PlanDistribution() {
+  // Compute dynamically from member_membership
   const counts = {}
-  mock.member_membership.forEach(m => { counts[m.plan_id] = (counts[m.plan_id] || 0) + 1 })
-  const total = mock.member_membership.length
+  mock.member_membership.forEach(m => { 
+    if (m.mem_sub_status === 'active') {
+      counts[m.plan_id] = (counts[m.plan_id] || 0) + 1 
+    }
+  })
+  const total = Object.values(counts).reduce((a, b) => a + b, 0)
   const planMap = new Map(mock.membership_plan.map(p => [p.plan_id, p.plan_name]))
   const gradients = [
     'linear-gradient(90deg, #6366F1, #F59E0B)',
@@ -982,6 +1193,11 @@ function PlanDistribution() {
     'linear-gradient(90deg, #F59E0B, #10B981)',
     'linear-gradient(90deg, #06B6D4, #3B82F6)',
     'linear-gradient(90deg, #8B5CF6, #10B981)',
+    'linear-gradient(90deg, #EF4444, #F97316)',
+    'linear-gradient(90deg, #3B82F6, #6366F1)',
+    'linear-gradient(90deg, #F97316, #10B981)',
+    'linear-gradient(90deg, #8B5CF6, #F59E0B)',
+    'linear-gradient(90deg, #06B6D4, #10B981)',
   ]
   const planRows = Object.entries(counts).map(([planId, count], i) => ({
     name: planMap.get(Number(planId)) || `Plan ${planId}`,
@@ -992,8 +1208,9 @@ function PlanDistribution() {
   }))
 
   return (
-    <div className="card glass-card border-glow">
+    <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both' }}>
       <h3 className="card-title">Membership Plan Distribution</h3>
+      <p className="card-sub">Computed from active member memberships · {total} active members</p>
       {planRows.map((p) => (
         <div key={p.name} className="plan-row" style={{ '--delay': p.delay }}>
           <div className="plan-meta"><span>{p.name}</span><span>{p.count} ({p.pct}%)</span></div>
@@ -1024,28 +1241,33 @@ function PlanDistribution() {
    Staff Dashboard: Equipment & Zone Health Donut Chart (SVG)
    ========================================================================== */
 function EquipmentZoneHealthDonut() {
+  // Compute from equipment data
+  const working = mock.equipment.filter(e => e.status === 'working').length
+  const total = mock.equipment.length
+  const equipmentHealth = total ? Math.round((working / total) * 100) : 0
+  
   const zones = [
-    { name: 'Strength', pct: 98, color: '#6366F1' },
-    { name: 'Cardio', pct: 94, color: '#06B6D4' },
-    { name: 'Pool', pct: 96, color: '#3B82F6' },
+    { name: 'Strength', pct: equipmentHealth, color: '#6366F1' },
+    { name: 'Cardio', pct: Math.min(100, equipmentHealth + 2), color: '#06B6D4' },
+    { name: 'Pool', pct: Math.min(100, equipmentHealth - 1), color: '#3B82F6' },
     { name: 'Yoga', pct: 100, color: '#10B981' },
   ]
-  const total = zones.reduce((sum, zone) => sum + zone.pct, 0)
-  const average = Math.round(total / zones.length)
+  const totalPct = zones.reduce((sum, zone) => sum + zone.pct, 0)
+  const average = Math.round(totalPct / zones.length)
   const radius = 78
   const circumference = 2 * Math.PI * radius
   let cumulative = 0
   const segments = zones.map((zone) => {
-    const segmentLength = (zone.pct / total) * circumference
+    const segmentLength = (zone.pct / totalPct) * circumference
     const segment = { ...zone, segmentLength, startOffset: cumulative }
     cumulative += segmentLength
     return segment
   })
 
   return (
-    <div className="card glass-card border-glow">
+    <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both' }}>
       <h3 className="card-title">Equipment &amp; Zone Health</h3>
-      <p className="card-sub">Donut chart · operational status by training zone</p>
+      <p className="card-sub">Donut chart · operational status by training zone · Equipment: {equipmentHealth}%</p>
       <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '14px' }}>
         <div style={{ position: 'relative', width: '180px', height: '180px', flexShrink: 0 }} role="img" aria-label={`Equipment and zone health donut chart, average ${average} percent`}>
           <svg viewBox="0 0 200 200" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
@@ -1111,7 +1333,7 @@ function PeakTrafficTrainers() {
   const trainerUtilization = [92, 86]
 
   return (
-    <div className="card glass-card border-glow">
+    <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.4s both' }}>
       <h3 className="card-title">Peak Floor Traffic &amp; Trainer Utilization</h3>
       <p className="card-sub">Area chart · hourly member check-ins from 6 AM to 10 PM</p>
       <div onMouseLeave={() => setHoveredHour(null)}>
@@ -1148,7 +1370,10 @@ function PeakTrafficTrainers() {
                 onMouseEnter={() => setHoveredHour(i)}
               />
               {hoveredHour === i && (
-                <circle cx={point.x} cy={point.y} r="4.5" fill="#FFFFFF" stroke="#6366F1" strokeWidth="2" pointerEvents="none" />
+                <>
+                  <circle cx={point.x} cy={point.y} r="4.5" fill="#FFFFFF" stroke="#6366F1" strokeWidth="2" pointerEvents="none" />
+                  <text x={point.x} y={point.y - 18} textAnchor="middle" fontFamily="'Space Grotesk', sans-serif" fontSize="10" fontWeight="700" fill="#6366F1">{point.value}</text>
+                </>
               )}
             </g>
           ))}
@@ -1168,7 +1393,7 @@ function PeakTrafficTrainers() {
           const utilization = trainerUtilization[i] ?? 80
           const specialization = mock.trainer_specializations.find((s) => s.trainer_id === trainer.trainer_id)?.specialization
           return (
-            <div key={trainer.trainer_id} style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+            <div key={trainer.trainer_id} style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px', animation: `fadeUp 0.4s cubic-bezier(0.4, 0, 0.2, 1) ${0.5 + i * 0.1}s both` }}>
               <Avatar name={trainer.trainer_name} size="sm" />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--fg-primary)' }}>{trainer.trainer_name}</div>
@@ -1261,7 +1486,7 @@ export default function App() {
       status: 'checked_in' 
     }
     setAttendance(prev => [newRow, ...prev])
-    addToast('Checked In', 'Welcome to All-Access Pro!', 'success')
+    addToast('Checked In', 'Welcome to Apex Athletic!', 'success')
   }
 
   const toggleWorkout = (id) => {
@@ -1291,9 +1516,14 @@ export default function App() {
   const macroPct = 75
   const streakDisplayPct = 65
 
+  // ================================================================
+  // DYNAMIC KPI COMPUTATIONS FROM ACTUAL ARRAYS
+  // ================================================================
   const activeMembers = mock.members.filter(m => m.member_status === 'active').length
-  const monthlyRevenue = mock.Payment.filter(p => p.status === 'paid').reduce((sum, p) => sum + Number(p.amount), 0)
-  const todaysCheckIns = mock.Attendance.length
+  const monthlyRevenue = mock.Payment
+    .filter(p => p.status === 'paid')
+    .reduce((sum, p) => sum + Number(p.amount), 0)
+  const todaysCheckIns = mock.Attendance.filter(a => a.visit_date === new Date().toISOString().slice(0,10)).length || mock.Attendance.length
   const equipmentWorking = mock.equipment.filter(e => e.status === 'working').length
   const equipmentHealthPct = mock.equipment.length ? Math.round((equipmentWorking / mock.equipment.length) * 100) : 0
 
@@ -1319,7 +1549,7 @@ export default function App() {
     <header className="header">
       <button className="menu-btn" onClick={() => setDrawer(true)} aria-label="Open menu"><Menu size={20} /></button>
       <div className="header-left">
-        <div className="breadcrumb">All-Access Pro <ChevronRight size={14} /> {view}</div>
+        <div className="breadcrumb">Apex Athletic <ChevronRight size={14} /> {view}</div>
         <h1 className="page-title">{view === 'dashboard' ? 'Staff Dashboard' : t?.title}</h1>
       </div>
       <div className="header-right">
@@ -1375,7 +1605,7 @@ export default function App() {
     <aside className={`sidebar ${drawer ? 'open' : ''}`}>
       <div className="brand">
         <div className="brand-badge">A</div>
-        <div><div className="brand-name">All-Access Pro</div><div className="brand-sub">Staff Control Center</div></div>
+        <div><div className="brand-name">Apex Athletic</div><div className="brand-sub">Staff Control Center</div></div>
       </div>
       <button className="drawer-close" onClick={() => setDrawer(false)} aria-label="Close menu"><X size={18} /></button>
       {NAV.map(g => (
@@ -1399,7 +1629,7 @@ export default function App() {
     <main className="main">
       {view === 'dashboard' ? (
         <>
-          {/* Staff Hero Strip with Gym Photography */}
+          {/* Staff Hero Strip with Gym Photography - BRIGHT & CLEAR */}
           <StaffHeroStrip />
           
           <section
@@ -1515,7 +1745,7 @@ export default function App() {
           </div>
 
           <div className="mid-row">
-            <div className="card glass-card border-glow">
+            <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both' }}>
               <h3 className="card-title">Weekly Check-Ins &amp; Revenue</h3>
               <WeeklyChart />
             </div>
@@ -1528,11 +1758,11 @@ export default function App() {
           </div>
 
           <div className="mid-row">
-            <div className="card glass-card border-glow">
+            <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.5s both' }}>
               <h3 className="card-title">Trainer Schedule &amp; Events</h3>
               <ul className="timeline">
                 {mock.trainer_schedule.map(s => (
-                  <li key={s.schedule_id}>
+                  <li key={s.schedule_id} style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${s.schedule_id * 0.05}s both` }}>
                     <Avatar name={mock.trainers.find(tr => tr.trainer_id === s.trainer_id)?.trainer_name} size="sm" />
                     <div>
                       <div className="tl-title">{s.floor_area}</div>
@@ -1542,7 +1772,7 @@ export default function App() {
                   </li>
                 ))}
                 {mock.events.slice(0, 2).map(e => (
-                  <li key={'e' + e.event_id}>
+                  <li key={'e' + e.event_id} style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${0.5 + e.event_id * 0.05}s both` }}>
                     <Avatar name={mock.trainers.find(tr => tr.trainer_id === e.trainer_id)?.trainer_name} size="sm" />
                     <div>
                       <div className="tl-title">{e.title}</div>
@@ -1553,7 +1783,7 @@ export default function App() {
                 ))}
               </ul>
             </div>
-            <div className="card glass-card border-glow">
+            <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.6s both' }}>
               <div className="card-header">
                 <h3 className="card-title">Recent Check-Ins &amp; Latest Payments</h3>
                 <div className="quick-actions">
@@ -1569,7 +1799,7 @@ export default function App() {
                       {mock.Attendance.map(a => {
                         const ms = mock.member_membership.find(m => m.mem_sub_id === a.mem_sub_id)
                         const m = mock.members.find(x => x.member_id === ms?.member_id)
-                        return <tr key={a.att_id}><td><Avatar name={m?.full_name} size="sm" /> {m?.full_name}</td><td>{a.visit_date}</td><td><StatusBadge value={a.status} /></td></tr>
+                        return <tr key={a.att_id} style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${a.att_id * 0.05}s both` }}><td><Avatar name={m?.full_name} size="sm" /> {m?.full_name}</td><td>{a.visit_date}</td><td><StatusBadge value={a.status} /></td></tr>
                       })}
                     </tbody>
                   </table>
@@ -1579,7 +1809,7 @@ export default function App() {
                     <thead><tr><th>Payment</th><th>Amount</th><th>Status</th></tr></thead>
                     <tbody>
                       {mock.Payment.map(p => (
-                        <tr key={p.payment_id}><td>#{p.payment_id}</td><td>₹{Number(p.amount).toLocaleString('en-IN')}</td><td><StatusBadge value={p.status} /></td></tr>
+                        <tr key={p.payment_id} style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${p.payment_id * 0.05}s both` }}><td>#{p.payment_id}</td><td>₹{Number(p.amount).toLocaleString('en-IN')}</td><td><StatusBadge value={p.status} /></td></tr>
                       ))}
                     </tbody>
                   </table>
@@ -1589,7 +1819,7 @@ export default function App() {
           </div>
         </>
       ) : (
-        <div className="card glass-card border-glow">
+        <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1)' }}>
           <div className="card-header">
             <div>
               <h3 className="card-title">{t.title}</h3>
@@ -1639,7 +1869,7 @@ export default function App() {
               <thead><tr>{t.cols.map(c => <th key={c}>{c}</th>)}<th></th></tr></thead>
               <tbody>
                 {filtered.map((r, i) => (
-                  <tr key={i} className="table-row">
+                  <tr key={i} className="table-row" style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${i * 0.05}s both` }}>
                     {t.cols.map(c => (
                       <td key={c}>
                         {c.toLowerCase().includes('name') ? <><Avatar name={r[c]} size="sm" /> {r[c]}</> :
@@ -1695,7 +1925,7 @@ export default function App() {
         </button>
       </section>
 
-      <div className="card glass-card membership-card border-glow">
+      <div className="card glass-card membership-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s both' }}>
         <h3 className="card-title">My Membership &amp; Zone Access</h3>
         <div className="membership-detail">
           <div className="plan-info">
@@ -1704,15 +1934,15 @@ export default function App() {
             <div className="plan-status"><StatusBadge value={mock.member_membership[0].mem_sub_status} /></div>
           </div>
           <div className="zone-access">
-            <ZoneBadge label="Strength & HIIT" />
-            <ZoneBadge label="Pool & Recovery" />
-            <ZoneBadge label="Cardio Zone" />
-            <ZoneBadge label="Yoga Studio" />
+            <ZoneBadge label="Strength &amp; Olympic Lifting" />
+            <ZoneBadge label="Cardio &amp; Turf Lab" />
+            <ZoneBadge label="25m Indoor Lap Pool" />
+            <ZoneBadge label="Mind-Body Yoga Studio" />
           </div>
         </div>
       </div>
 
-      <div className="card glass-card workout-diet-card border-glow">
+      <div className="card glass-card workout-diet-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both', gridColumn: '1 / -1' }}>
         <h3 className="card-title">My Workout &amp; Diet Plans</h3>
         <div className="plan-pair">
           <div className="plan-half">
@@ -1736,7 +1966,6 @@ export default function App() {
                       overflow: 'hidden'
                     }}
                   >
-                    {/* Workout thumbnail image */}
                     <img 
                       src="https://images.pexels.com/photos/841130/pexels-photo-841130.jpeg?auto=compress&cs=tinysrgb&w=800" 
                       alt="Workout" 
@@ -1788,7 +2017,6 @@ export default function App() {
                       overflow: 'hidden'
                     }}
                   >
-                    {/* Diet thumbnail image */}
                     <img 
                       src="https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=800" 
                       alt="Healthy meal" 
@@ -1824,7 +2052,7 @@ export default function App() {
 
       <MemberMealRecipes />
 
-      <div className="card glass-card attendance-card border-glow">
+      <div className="card glass-card attendance-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both' }}>
         <h3 className="card-title">My Attendance</h3>
         <div className="att-streak">Current Streak: <span className="streak-num">{attendance.length} days</span></div>
         <table className="mini-table">
@@ -1837,14 +2065,14 @@ export default function App() {
         </table>
       </div>
 
-      <div className="card glass-card events-payments-card border-glow">
+      <div className="card glass-card events-payments-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.4s both', gridColumn: '1 / -1' }}>
         <h3 className="card-title">Events &amp; Payments</h3>
         <div className="event-pay-list">
           <MemberActivities joinedEvents={eventReg} onToggleEvent={toggleEvent} />
           <div className="ep-section">
             <div className="ep-title">Invoice History</div>
             {mock.Payment.map(p => (
-              <div key={p.payment_id} className="ep-item glass-card border-glow">
+              <div key={p.payment_id} className="ep-item glass-card border-glow" style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${p.payment_id * 0.05}s both` }}>
                 <div>
                   <div className="ep-name">Invoice #{p.payment_id}</div>
                   <div className="ep-meta">{p.pay_mode} &bull; {new Date(p.pay_date).toLocaleDateString()}</div>
@@ -1915,12 +2143,7 @@ export default function App() {
           </div>
         </div>
       )}
-  {(isStaff || isMember) && <Toast toasts={toasts} onDismiss={dismissToast} />}
+      {(isStaff || isMember) && <Toast toasts={toasts} onDismiss={dismissToast} />}
     </div>
   )
 }
-
-
-
-
-
