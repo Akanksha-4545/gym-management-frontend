@@ -237,6 +237,9 @@ export default function LandingPage({
   const [selectedTier, setSelectedTier] = useState(null)
   const [tickerOffset, setTickerOffset] = useState(0)
   const tickerRef = useRef(null)
+  const [scrollProgress, setScrollProgress] = useState(0)
+  const [telemetryValues, setTelemetryValues] = useState([0, 0, 0, 0])
+  const sectionRefs = useRef([])
 
   const role = roleTab ?? internalRole
   const isMember = role !== 'staff' && role !== 'head-trainer' && role !== 'nutritionist'
@@ -254,6 +257,43 @@ export default function LandingPage({
       requestAnimationFrame(animate)
     }
     requestAnimationFrame(animate)
+  }, [])
+  useEffect(() => {
+    const onScroll = () => {
+      const scrollTop = window.scrollY
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight
+      setScrollProgress(docHeight > 0 ? scrollTop / docHeight : 0)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    onScroll()
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add('is-visible')
+        })
+      },
+      { threshold: 0.15 }
+    )
+    sectionRefs.current.forEach((el) => el && observer.observe(el))
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const targets = [10, 96, 4, 21]
+    const duration = 1600
+    let start = null
+    const step = (ts) => {
+      if (start === null) start = ts
+      const t = Math.min((ts - start) / duration, 1)
+      const eased = 1 - Math.pow(1 - t, 4)
+      setTelemetryValues(targets.map((v) => Math.round(v * eased)))
+      if (t < 1) requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
   }, [])
 
   const handleToggleTheme = () => {
@@ -284,6 +324,23 @@ export default function LandingPage({
     }
   }
 
+  const handleTilt = (e) => {
+    const el = e.currentTarget
+    const rect = el.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
+    const rx = ((y / rect.height) - 0.5) * -8
+    const ry = ((x / rect.width) - 0.5) * 8
+    el.style.setProperty('--mx', `${x}px`)
+    el.style.setProperty('--my', `${y}px`)
+    el.style.setProperty('--rx', `${Math.max(-4, Math.min(4, rx))}deg`)
+    el.style.setProperty('--ry', `${Math.max(-4, Math.min(4, ry))}deg`)
+  }
+  const resetTilt = (e) => {
+    const el = e.currentTarget
+    el.style.setProperty('--rx', '0deg')
+    el.style.setProperty('--ry', '0deg')
+  }
   const handleOpenBmi = () => {
     if (onOpenBmi) onOpenBmi()
     else setInternalBmiOpen(true)
@@ -291,9 +348,8 @@ export default function LandingPage({
 
   const handleSignIn = (e) => {
     e.preventDefault()
-    // Pass the exact role key into App.jsx on sign-in
-    const exactRole = role === 'head-trainer' ? 'trainer' : role
-    if (onLogin) onLogin(exactRole)
+    const targetRole = role === 'head-trainer' ? 'trainer' : role
+    if (onLogin) onLogin(targetRole)
   }
 
   const fillDemo = (demoRole) => {
@@ -390,6 +446,8 @@ export default function LandingPage({
         </div>
       </header>
 
+      <div className="apex-scroll-progress" style={{ transform: `scaleX(${scrollProgress})` }} aria-hidden="true" />
+
       <main id="apex-top" className="apex-main">
         <div className="apex-container">
           <section className="apex-hero" aria-labelledby="apex-hero-title">
@@ -419,10 +477,10 @@ export default function LandingPage({
             <div className="apex-telemetry-bar fade-up" style={{ animationDelay: '480ms' }} aria-label="Live club telemetry">
               {TELEMETRY.map((m, i) => (
                 <div key={m.label} className="apex-telemetry-item" style={{ animationDelay: `${540 + i * 80}ms` }}>
-                  <div className="apex-telemetry-value">
-                    <span>{m.value}</span>
-                    {m.suffix && <span className="apex-telemetry-suffix">{m.suffix}</span>}
-                  </div>
+                   <div className="apex-telemetry-value">
+                     <span>{i === 0 ? `${telemetryValues[0]}K+` : i === 1 ? `${telemetryValues[1]}%` : telemetryValues[i]}</span>
+                     {m.suffix && i !== 0 && <span className="apex-telemetry-suffix">{m.suffix}</span>}
+                   </div>
                   <div className="apex-telemetry-label">{m.label}</div>
                   {i < TELEMETRY.length - 1 && <div className="apex-telemetry-divider" aria-hidden="true" />}
                 </div>
@@ -431,7 +489,28 @@ export default function LandingPage({
           </div>
           </section>
 
-          <section id="training-floors" className="apex-section" aria-labelledby="apex-floors-title">
+          <div className="apex-floor-load-strip reveal" ref={(el) => (sectionRefs.current[0] = el)}>
+            <h3>Live Club Floor Load</h3>
+            <div className="apex-floor-load-zones">
+              {[
+                { name: 'Strength Deck', pct: 78, status: 'Peak' },
+                { name: 'Turf & Conditioning', pct: 62, status: 'Moderate' },
+                { name: '25m Indoor Lap Pool', pct: 35, status: 'Quiet' },
+                { name: 'Yoga & Recovery Studio', pct: 45, status: 'Moderate' },
+              ].map((z) => (
+                <div key={z.name} className="apex-floor-load-zone">
+                  <div className="apex-floor-load-head">
+                    <span>{z.name}</span>
+                    <span className={`apex-floor-load-badge ${z.status.toLowerCase()}`}>{z.status}</span>
+                  </div>
+                  <div className="apex-floor-load-bar"><span style={{ width: `${z.pct}%` }} /></div>
+                  <span className="apex-floor-load-pct">{z.pct}%</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <section id="training-floors" className="apex-section reveal" ref={(el) => (sectionRefs.current[1] = el)} aria-labelledby="apex-floors-title">
             <div className="apex-container">
               <header className="apex-section-head">
             <p className="apex-section-kicker">Training Floors</p>
@@ -446,8 +525,10 @@ export default function LandingPage({
               return (
                 <article
                   key={floor.id}
-                  className={`apex-floor-card fade-up`}
+                  className={`apex-floor-card fade-up tilt-card`}
                   style={{ animationDelay: `${index * 100}ms` }}
+                  onMouseMove={handleTilt}
+                  onMouseLeave={resetTilt}
                 >
                   <div className="apex-floor-image">
                     <img
@@ -502,7 +583,7 @@ export default function LandingPage({
             </div>
           </section>
 
-          <section id="memberships" className="apex-section" aria-labelledby="apex-membership-title">
+          <section id="memberships" className="apex-section reveal" ref={(el) => (sectionRefs.current[2] = el)} aria-labelledby="apex-membership-title">
             <div className="apex-container">
               <header className="apex-section-head">
             <p className="apex-section-kicker">Memberships</p>
@@ -512,11 +593,13 @@ export default function LandingPage({
 
           <div className="apex-tiers-grid">
             {MEMBERSHIP_TIERS.map((tier, index) => (
-              <article
-                key={tier.id}
-                className={`apex-tier-card fade-up ${tier.popular ? 'apex-tier-popular' : ''}`}
-                style={{ animationDelay: `${index * 80}ms` }}
-              >
+                <article
+                  key={tier.id}
+                  className={`apex-tier-card fade-up tilt-card ${tier.popular ? 'apex-tier-popular' : ''}`}
+                  style={{ animationDelay: `${index * 80}ms` }}
+                  onMouseMove={handleTilt}
+                  onMouseLeave={resetTilt}
+                >
                 {tier.popular && (
                   <div className="apex-popular-badge">MOST POPULAR</div>
                 )}
@@ -551,7 +634,7 @@ export default function LandingPage({
             </div>
           </section>
 
-          <section id="find-plan" className="apex-section" aria-labelledby="apex-find-plan-title">
+          <section id="find-plan" className="apex-section reveal" ref={(el) => (sectionRefs.current[3] = el)} aria-labelledby="apex-find-plan-title">
             <div className="apex-container">
               <header className="apex-section-head">
             <p className="apex-section-kicker">Find Your Plan</p>
@@ -1657,6 +1740,25 @@ const LANDING_CSS = `
 [data-theme="light"] .apex-hero .apex-telemetry-item dd { color: #FFFFFF; }
 [data-theme="light"] .apex-hero .apex-telemetry-item:first-child dd { color: #10B981; }
 [data-theme="light"] .apex-hero .apex-telemetry-item:nth-child(3) dd { color: #A5B4FC; }
+
+.apex-scroll-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 9999; background: linear-gradient(90deg, #10B981, #6366F1); transform-origin: left center; transform: scaleX(0); transition: transform 0.1s linear; }
+.reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.reveal.is-visible { opacity: 1; transform: translateY(0); }
+.tilt-card { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.15s ease; position: relative; overflow: hidden; }
+.tilt-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 50%), rgba(16,185,129,0.18), rgba(99,102,241,0.12) 40%, transparent 70%); opacity: 0.8; }
+.apex-telemetry-value span { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.apex-floor-load-strip { background: #111827; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 20px; margin-bottom: 24px; }
+.apex-floor-load-strip h3 { margin: 0 0 14px; font-family: "Space Grotesk", sans-serif; }
+.apex-floor-load-zones { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; }
+.apex-floor-load-zone { display: flex; flex-direction: column; gap: 6px; }
+.apex-floor-load-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; }
+.apex-floor-load-badge { font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.apex-floor-load-badge.peak { background: rgba(239,68,68,0.15); color: #EF4444; }
+.apex-floor-load-badge.moderate { background: rgba(245,158,11,0.15); color: #F59E0B; }
+.apex-floor-load-badge.quiet { background: rgba(16,185,129,0.15); color: #10B981; }
+.apex-floor-load-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.apex-floor-load-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg,#10B981,#6366F1); transition: width 0.8s ease-out; }
+.apex-floor-load-pct { font-size: 0.75rem; color: #94A3B8; font-variant-numeric: tabular-nums; }
 `
 
 export { LandingPage }

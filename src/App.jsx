@@ -376,7 +376,7 @@ function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
    Category tabs · glowing spotlight cards with @keyframes cardSlideFade
    ← Prev / Next → controls · "Mark Session Complete ✓" buttons
    ========================================================================== */
-function MemberWorkoutDietSwitcher({ workoutDone, dietDone, onToggleWorkout, onToggleDiet }) {
+function MemberWorkoutDietSwitcher({ workoutDone, dietDone, onToggleWorkout, onToggleDiet, onStartRestTimer }) {
   const [category, setCategory] = useState('workout')
   const [activeIndex, setActiveIndex] = useState(0)
   const [direction, setDirection] = useState('next')
@@ -435,7 +435,10 @@ function MemberWorkoutDietSwitcher({ workoutDone, dietDone, onToggleWorkout, onT
 
   return (
     <div className="card glass-card workout-diet-card border-glow" style={{ gridColumn: '1 / -1' }}>
-      <h3 className="card-title">My Workout &amp; Diet Plans</h3>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <h3 className="card-title">My Workout &amp; Diet Plans</h3>
+        <button type="button" className="btn-primary sm" onClick={onStartRestTimer}>Start Rest Timer</button>
+      </div>
       <div className="switcher-tabs" role="tablist" aria-label="Plan category">
         <button
           role="tab"
@@ -1288,25 +1291,40 @@ function StaffHeroStrip() {
   )
 }
 
-/* ==========================================================================
-   KPI Card with Animated Count-Up - Staggered fade-up animations
-   ========================================================================== */
+function AnimatedCounter({ value, prefix = '', suffix = '' }) {
+  const numeric = typeof value === 'number' ? value : (parseInt(String(value).replace(/[^0-9]/g, '')) || 0)
+  const [display, setDisplay] = useState(0)
+  const rafRef = useRef(null)
+  useEffect(() => {
+    const start = performance.now()
+    const duration = 800
+    const tick = (now) => {
+      const p = Math.min((now - start) / duration, 1)
+      const eased = 1 - Math.pow(1 - p, 3)
+      setDisplay(Math.round(eased * numeric))
+      if (p < 1) rafRef.current = requestAnimationFrame(tick)
+    }
+    rafRef.current = requestAnimationFrame(tick)
+    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current) }
+  }, [numeric])
+  return (
+    <span style={{ fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontVariantNumeric: 'tabular-nums' }}>
+      {prefix}{display.toLocaleString('en-IN')}{suffix}
+    </span>
+  )
+}
 function KPICard({ label, value, trend, icon: Icon, color, delay = 0, onClick }) {
   const numericValue = parseInt(value.replace(/[^0-9]/g, '')) || 0
-  const animatedValue = useCountUp(numericValue, 1200, delay * 100)
-  const displayValue = value.includes(',') ? animatedValue.toLocaleString('en-IN') : 
-                       value.includes('₹') ? `₹${animatedValue.toLocaleString('en-IN')}` :
-                       value.includes('%') ? `${animatedValue}%` : animatedValue
-  
+  const prefix = value.includes('₹') ? '₹' : ''
+  const suffix = value.includes('%') ? '%' : ''
   return (
     <div className="kpi-card glass-card border-glow" onClick={onClick} style={{ animationDelay: `${delay * 100}ms` }}>
       <div className="kpi-icon" style={{ background: `${color}20`, color: color }}><Icon size={22} /></div>
       <div className="kpi-body">
         <div className="kpi-label">{label}</div>
-        <div className="kpi-value count-up" style={{ 
-          animation: `countUpSpring 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) ${delay * 100}ms both`,
-          transformOrigin: 'center'
-        }}>{displayValue}</div>
+        <div className="kpi-value count-up" style={{ transformOrigin: 'center' }}>
+          <AnimatedCounter value={numericValue} prefix={prefix} suffix={suffix} />
+        </div>
         <div className="trend-pill">{trend}</div>
       </div>
     </div>
@@ -2412,6 +2430,9 @@ export default function App() {
   const [auth, setAuth] = useState(null)
   const [roleTab, setRoleTab] = useState('member')
   const [view, setView] = useState('dashboard')
+  const [cmdOpen, setCmdOpen] = useState(false)
+  const [cmdQuery, setCmdQuery] = useState('')
+  const [cmdActive, setCmdActive] = useState(0)
   const [searchQuery, setSearchQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [modal, setModal] = useState(null)
@@ -2426,12 +2447,42 @@ export default function App() {
   const [nutritionistView, setNutritionistView] = useState('overview')
   const [assignRoutine, setAssignRoutine] = useState(null)
   const [assignDiet, setAssignDiet] = useState(null)
+  const [qrOpen, setQrOpen] = useState(false)
+  const [bmiOpen, setBmiOpen] = useState(false)
+  const [cardFlipped, setCardFlipped] = useState(false)
+  const [restOpen, setRestOpen] = useState(false)
+  const [restSeconds, setRestSeconds] = useState(60)
+  const [restRunning, setRestRunning] = useState(false)
+  const [restPreset, setRestPreset] = useState(60)
+  const [waterMl, setWaterMl] = useState(0)
+  const [mealsLogged, setMealsLogged] = useState(0)
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [auth, roleTab, view])
+  }, [auth, view])
 
-  const [bmiOpen, setBmiOpen] = useState(false)
-  const [qrOpen, setQrOpen] = useState(false)
+  useEffect(() => {
+    const handler = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        if (auth !== 'staff') return
+        e.preventDefault()
+        setCmdOpen(prev => !prev)
+      }
+      if (e.key === 'Escape') setCmdOpen(false)
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [auth])
+
+  useEffect(() => {
+    if (!restRunning) return
+    const id = setInterval(() => {
+      setRestSeconds(s => {
+        if (s <= 1) { setRestRunning(false); return 0 }
+        return s - 1
+      })
+    }, 1000)
+    return () => clearInterval(id)
+  }, [restRunning])
   const [inspector, setInspector] = useState(null)
   const addToast = useCallback((title, msg, type = 'success') => {
     const id = Date.now()
@@ -2470,7 +2521,14 @@ export default function App() {
   const goToSearchRecord = (id) => { setView(id); setFilter('all'); setDrawer(false) }
 
   const go = (id) => { setView(id); setSearchQuery(''); setFilter('all'); setDrawer(false) }
-  const login = (role) => { setAuth(role); setView('dashboard'); setDrawer(false) }
+  const login = (incomingRole) => {
+    const normalized = incomingRole === 'head-trainer' ? 'trainer' : incomingRole
+    const cleanAuth = ['staff', 'trainer', 'nutritionist', 'member'].includes(normalized) ? normalized : 'member'
+    setAuth(cleanAuth)
+    setRoleTab(cleanAuth)
+    setView('dashboard')
+    setDrawer(false)
+  }
 
   const handleQuickCheckIn = () => {
     const now = new Date()
@@ -2521,6 +2579,19 @@ export default function App() {
   const dDone = Object.values(dietDone).filter(Boolean).length
   const dietPct = dTotal ? Math.round((dDone / dTotal) * 100) : 0
 
+  const waterTargetMl = 3000
+  const waterPct = Math.min(100, Math.round((waterMl / waterTargetMl) * 100))
+  const proteinPct = Math.min(100, mealsLogged * 20)
+  const carbsPct = Math.min(100, mealsLogged * 15)
+  const fatsPct = Math.min(100, mealsLogged * 10)
+  const mealGoalPct = proteinPct
+  const dailyTargetPct = Math.round((waterPct + mealGoalPct) / 2)
+  const dailyGoalComplete = waterPct >= 100 && mealGoalPct >= 100
+  const restRingRadius = 34
+  const restRingCircumference = 2 * Math.PI * restRingRadius
+  const restRingProgress = restPreset > 0 ? Math.min(1, Math.max(0, restSeconds / restPreset)) : 0
+  const restRingOffset = restRingCircumference - restRingProgress * restRingCircumference
+
   // Fixed values for rings: 75% on kcal, 65% on streak
   const macroPct = 75
   const streakDisplayPct = 65
@@ -2540,7 +2611,7 @@ export default function App() {
     <>
       <LandingPage
         roleTab={roleTab}
-        onRoleTabChange={setRoleTab}
+        onRoleTabChange={(next) => setRoleTab(next)}
         onLogin={login}
         onOpenBmi={() => setBmiOpen(true)}
         theme={theme}
@@ -2571,6 +2642,7 @@ export default function App() {
             <button type="button" className="search-clear-btn" onClick={clearSearch} aria-label="Clear search">×</button>
           )}
         </div>
+        <button className="cmd-pill" onClick={() => setCmdOpen(true)}>⌘K Quick Jump</button>
         <div className={`mode-pill mock-badge ${USE_MOCK_DATA ? 'mock' : 'live'} pulse-dot`}>
           <span className="dot pulse-ring" /> {USE_MOCK_DATA ? 'Mock Mode' : 'API Ready'}
         </div>
@@ -2612,6 +2684,30 @@ export default function App() {
       </div>
     </header>
   )
+
+  const buildCmdResults = (q) => {
+    const low = q.toLowerCase()
+    const items = []
+    const modules = [
+      { id: 'dashboard', label: 'Dashboard' }, { id: 'members', label: 'Members' },
+      { id: 'trainers', label: 'Trainers' }, { id: 'equipment', label: 'Equipment' },
+      { id: 'attendance', label: 'Attendance' }, { id: 'payments', label: 'Payments' }
+    ]
+    modules.forEach(m => { if (m.label.toLowerCase().includes(low)) items.push({ label: `Module: ${m.label}`, run: () => setView(m.id) }) })
+    mock.members.forEach(m => { if ((m.full_name||'').toLowerCase().includes(low)) items.push({ label: `Member: ${m.full_name}`, run: () => setView('members') }) })
+    mock.trainers.forEach(t => { if ((t.trainer_name||'').toLowerCase().includes(low)) items.push({ label: `Trainer: ${t.trainer_name}`, run: () => setView('trainers') }) })
+    const acts = [
+      { label: `Toggle ${theme === 'dark' ? 'Light' : 'Dark'} Theme`, run: onToggleTheme },
+      { label: 'Switch Role: Member', run: () => setAuth('member') },
+      { label: 'Switch Role: Staff', run: () => setAuth('staff') },
+      { label: 'Switch Role: Head Trainer', run: () => setAuth('trainer') },
+      { label: 'Switch Role: Club Nutritionist', run: () => setAuth('nutritionist') },
+      { label: 'Sign Out', run: () => setAuth(null) },
+    ]
+    acts.forEach(a => { if (a.label.toLowerCase().includes(low)) items.push(a) })
+    if (!q) return items.slice(0, 20)
+    return items
+  }
 
   const staffSidebar = (
     <aside className={`sidebar ${drawer ? 'open' : ''}`}>
@@ -2934,7 +3030,7 @@ export default function App() {
         </button>
       </section>
 
-      <div className="card glass-card membership-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s both' }}>
+      <div className="flip-card" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s both' }}>
         <h3 className="card-title">My Membership &amp; Zone Access</h3>
         <div className="membership-detail">
           <div className="plan-info">
@@ -2951,9 +3047,87 @@ export default function App() {
         </div>
       </div>
 
-      <MemberWorkoutDietSwitcher workoutDone={workoutDone} dietDone={dietDone} onToggleWorkout={toggleWorkout} onToggleDiet={toggleDiet} />
+      <MemberWorkoutDietSwitcher workoutDone={workoutDone} dietDone={dietDone} onToggleWorkout={toggleWorkout} onToggleDiet={toggleDiet} onStartRestTimer={() => { setRestPreset(60); setRestSeconds(60); setRestRunning(true); setRestOpen(true); }} />
 
       <MemberMealRecipes />
+
+      <div className="card glass-card hydration-bar border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0.2, 1) 0.25s both', gridColumn: '1 / -1' }}>
+        <h3 className="card-title">Daily Hydration &amp; Macro Target</h3>
+        <div className="hydration-grid">
+          <div className="hydration-col hydration-gauge-col">
+            <div className="hydration-ring-wrap">
+              <svg className="hydration-ring-svg" viewBox="0 0 90 90" role="img" aria-label={`Hydration ${waterMl} of 3000 ml, ${waterPct} percent`}>
+                <circle className="hydration-ring-bg" cx="45" cy="45" r="38" fill="none" strokeWidth="8" />
+                <circle
+                  className="hydration-ring-fill"
+                  cx="45"
+                  cy="45"
+                  r="38"
+                  fill="none"
+                  stroke="#06B6D4"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={2 * Math.PI * 38}
+                  strokeDashoffset={2 * Math.PI * 38 - (waterPct / 100) * (2 * Math.PI * 38)}
+                  style={{ transition: 'stroke-dashoffset 1s cubic-bezier(0.34, 1.56, 0.64, 1)' }}
+                />
+              </svg>
+              <div className="hydration-ring-center">
+                <span className="hydration-ring-value">{waterPct}%</span>
+                <span className="hydration-ring-sub">{waterMl} / 3000 ml</span>
+              </div>
+            </div>
+            <p className="hydration-col-label">Hydration</p>
+            <button type="button" className="btn-ghost sm spring-bounce" onClick={() => setWaterMl(w => w + 250)}><Droplets size={14} /> +250 ml Water</button>
+          </div>
+          <div className="hydration-col macro-col">
+            {[
+              { label: 'Protein', pct: proteinPct, color: '#10B981' },
+              { label: 'Carbs', pct: carbsPct, color: '#6366F1' },
+              { label: 'Fats', pct: fatsPct, color: '#F59E0B' },
+            ].map((macro) => (
+              <div key={macro.label} className="macro-bar-row">
+                <div className="macro-bar-head">
+                  <span style={{ color: macro.color }}>{macro.label}</span>
+                  <span>{macro.pct}%</span>
+                </div>
+                <div className="macro-bar-track">
+                  <div className="macro-bar-fill" style={{ width: `${macro.pct}%`, background: macro.color, transition: 'width 1s cubic-bezier(0.34, 1.56, 0.64, 1)' }} />
+                </div>
+              </div>
+            ))}
+            <button type="button" className="btn-ghost sm spring-bounce" onClick={() => setMealsLogged(m => m + 1)}><Utensils size={14} /> +1 Meal Logged</button>
+          </div>
+          <div className="hydration-col daily-target-col">
+            <div className={`hydration-ring-wrap${dailyGoalComplete ? ' daily-target-complete' : ''}`}>
+              <svg className="hydration-ring-svg" viewBox="0 0 90 90" role="img" aria-label={`Daily target ${dailyTargetPct} percent${dailyGoalComplete ? ', goal complete' : ''}`}>
+                <circle className="hydration-ring-bg" cx="45" cy="45" r="38" fill="none" strokeWidth="8" />
+                <circle
+                  className="hydration-ring-fill"
+                  cx="45"
+                  cy="45"
+                  r="38"
+                  fill="none"
+                  stroke="#10B981"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={2 * Math.PI * 38}
+                  strokeDashoffset={2 * Math.PI * 38 - (dailyTargetPct / 100) * (2 * Math.PI * 38)}
+                  style={{
+                    transition: 'stroke-dashoffset 1s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                    filter: dailyGoalComplete ? 'drop-shadow(0 0 10px rgba(16,185,129,0.85))' : undefined,
+                  }}
+                />
+              </svg>
+              <div className="hydration-ring-center">
+                <span className="hydration-ring-value">{dailyTargetPct}%</span>
+                <span className="hydration-ring-sub">Daily Target</span>
+              </div>
+            </div>
+            <p className="hydration-col-label">{dailyGoalComplete ? 'Goal Complete ✓' : 'Hydration + Meals'}</p>
+          </div>
+        </div>
+      </div>
 
       <div className="card glass-card attendance-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both', gridColumn: '1 / -1' }}>
         <h3 className="card-title">My Attendance</h3>
@@ -2968,6 +3142,39 @@ export default function App() {
         </table>
       </div>
 
+      {restOpen && (
+        <div className={`rest-pill glass-card${restSeconds === 0 ? ' rest-pill-done' : ''}`}>
+          <button type="button" className="rest-close" aria-label="Close rest timer" onClick={() => { setRestOpen(false); setRestRunning(false); }}>&times;</button>
+          <div className="rest-ring-wrap">
+            <svg className="rest-ring-svg" viewBox="0 0 80 80" role="img" aria-label={`Rest timer ${Math.floor(restSeconds / 60)}:${String(restSeconds % 60).padStart(2, '0')}`}>
+              <circle className="rest-ring-bg" cx="40" cy="40" r={restRingRadius} fill="none" strokeWidth="7" />
+              <circle
+                className="rest-ring-fill"
+                cx="40"
+                cy="40"
+                r={restRingRadius}
+                fill="none"
+                strokeWidth="7"
+                strokeLinecap="round"
+                strokeDasharray={restRingCircumference}
+                strokeDashoffset={restRingOffset}
+                style={{ transition: 'stroke-dashoffset 1s linear' }}
+              />
+            </svg>
+            <div className="rest-time" style={{ fontVariantNumeric: 'tabular-nums' }}>{String(Math.floor(restSeconds / 60)).padStart(2, '0')}:{String(restSeconds % 60).padStart(2, '0')}</div>
+          </div>
+          {restSeconds === 0 && <div className="rest-done-label">Done!</div>}
+          <div className="rest-presets">
+            {[60, 90, 120].map(p => (
+              <button key={p} type="button" className={`rest-preset-pill${restPreset === p ? ' rest-preset-active' : ''}`} aria-pressed={restPreset === p} onClick={() => { setRestPreset(p); setRestSeconds(p); setRestRunning(false); }}>{p}s</button>
+            ))}
+          </div>
+          <div className="rest-controls">
+            <button type="button" className="btn-primary sm" onClick={() => { if (restSeconds === 0) setRestSeconds(restPreset); setRestRunning(r => !r); }}>{restRunning ? 'Pause' : 'Start'}</button>
+            <button type="button" className="btn-ghost sm" onClick={() => { setRestSeconds(restPreset); setRestRunning(false); }}>Reset</button>
+          </div>
+        </div>
+      )}
       <div className="card glass-card events-payments-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.4s both', gridColumn: '1 / -1' }}>
         <h3 className="card-title">Events &amp; Payments</h3>
         <div className="event-pay-list">
@@ -3024,7 +3231,7 @@ export default function App() {
              <RoleSidebar role="nutritionist" activeId={nutritionistView} onSelect={setNutritionistView} onLogout={() => setAuth(null)} onCloseDrawer={() => setDrawer(false)} />
            )}
             <div className="main-wrap dashboard-container">
-              {isTrainer ? <TrainerHeader onLogout={() => setAuth(null)} /> : <NutritionistHeader onLogout={() => setAuth(null)} />}
+               {isTrainer ? <TrainerHeader onLogout={() => setAuth(null)} /> : <NutritionistHeader onLogout={() => setAuth(null)} />}
              <main className="main">
 {isTrainer ? <TrainerBody view={trainerView} assignRoutine={assignRoutine} setAssignRoutine={setAssignRoutine} handleAssignRoutine={handleAssignRoutine} /> : <NutritionistBody view={nutritionistView} assignDiet={assignDiet} setAssignDiet={setAssignDiet} handleAssignDiet={handleAssignDiet} />}
              </main>
@@ -3058,9 +3265,26 @@ export default function App() {
           </div>
         </div>
       )}
-      {bmiOpen && <BmiCalculatorModal open={bmiOpen} onClose={() => setBmiOpen(false)} theme={theme} onToggleTheme={onToggleTheme} />}
-      {qrOpen && (
-        <div className="modal-backdrop" onClick={() => setQrOpen(false)}>
+       {bmiOpen && <BmiCalculatorModal open={bmiOpen} onClose={() => setBmiOpen(false)} theme={theme} onToggleTheme={onToggleTheme} />}
+       {isStaff && cmdOpen && (
+         <div className="cmd-backdrop" onClick={() => setCmdOpen(false)}>
+           <div className="cmd-palette" onClick={e => e.stopPropagation()}>
+             <input className="cmd-input" autoFocus value={cmdQuery} onChange={e => { setCmdQuery(e.target.value); setCmdActive(0) }} placeholder="Quick jump..." onKeyDown={e => {
+               const results = buildCmdResults(cmdQuery)
+               if (e.key === 'ArrowDown') { e.preventDefault(); setCmdActive(i => Math.min(i+1, results.length-1)) }
+               if (e.key === 'ArrowUp') { e.preventDefault(); setCmdActive(i => Math.max(i-1, 0)) }
+               if (e.key === 'Enter') { e.preventDefault(); const r = results[cmdActive]; if (r) { r.run(); setCmdOpen(false); setCmdQuery('') } }
+             }} />
+             <div className="cmd-results">
+               {buildCmdResults(cmdQuery).map((r, i) => (
+                 <button key={i} className={`cmd-item ${i === cmdActive ? 'active' : ''}`} onClick={() => { r.run(); setCmdOpen(false); setCmdQuery('') }}>{r.label}</button>
+               ))}
+             </div>
+           </div>
+         </div>
+       )}
+        {qrOpen && (
+         <div className="modal-backdrop" onClick={() => setQrOpen(false)}>
           <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 320, textAlign: 'center' }}>
             <h2>QR Entry Pass</h2>
             <div style={{ margin: '12px auto', width: 160, height: 160, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#000', fontWeight: 700 }}>QR</div>
