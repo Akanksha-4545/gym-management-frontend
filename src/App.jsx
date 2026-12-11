@@ -245,11 +245,11 @@ function CircularProgress({
    Color legend pill directly underneath
    ========================================================================== */
 function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
-  const size = 132
+  const size = 136
   const center = size / 2
   const outerRadius = 56
   const outerStroke = 9
-  const innerRadius = 43
+  const innerRadius = 42
   const innerStroke = 8
   const outerCircumference = 2 * Math.PI * outerRadius
   const innerCircumference = 2 * Math.PI * innerRadius
@@ -259,7 +259,7 @@ function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
   return (
     <div className="dual-progress-wrapper" style={{ position: 'relative', width: size, height: size }}>
       <svg
-        viewBox="0 0 132 132"
+        viewBox="0 0 136 136"
         style={{ width: size, height: size, display: 'block', flexShrink: 0 }}
         role="img"
         aria-label={`Workout ${Math.round(workoutPct)} percent of target, Kcal Target ${Math.round(kcalPct)} percent of ${kcalTarget} kcal`}
@@ -551,7 +551,7 @@ function MemberMealRecipes() {
                 onClick={() => toggleRecipe(meal.id)}
                 style={{ marginTop: 'auto', alignSelf: 'flex-start', padding: '6px 12px' }}
               >
-                {expandedRecipeId === meal.id ? 'Hide Recipe' : 'View Recipe &amp; Ingredients'}
+                {expandedRecipeId === meal.id ? 'Hide Recipe' : 'View Recipe & Ingredients'}
               </button>
               <div className={`recipe-detail ${expandedRecipeId === meal.id ? 'open' : ''}`} style={{ 
                 fontSize: '0.85rem', 
@@ -1544,6 +1544,8 @@ export default function App() {
 
   const isStaff = auth === 'staff'
   const isMember = auth === 'member'
+  const isTrainer = auth === 'head-trainer'
+  const isNutritionist = auth === 'nutritionist'
 
   const StaffHeader = (
     <header className="header">
@@ -2096,9 +2098,36 @@ export default function App() {
           <div className="main-wrap">{StaffHeader}{staffBody}</div>
         </>
       )}
-      {isMember && (
-        <div className="app-wrap">{MemberHeader}{memberBody}</div>
-      )}
+       {isMember && (
+         <div className="app-wrap">{MemberHeader}{memberBody}</div>
+       )}
+       {(isTrainer || isNutritionist) && (
+         <div className="app-wrap">
+           <header className="member-header">
+             <div className="member-header-left">
+               <h1 className="member-page-title">{isTrainer ? 'Head Trainer Command Center' : 'Club Nutrition & Macro Studio'}</h1>
+             </div>
+             <div className="member-header-right">
+               <button className="btn-primary sm" onClick={() => setAuth(null)}>Logout</button>
+             </div>
+           </header>
+           <main className="main">
+             <div className="hero-banner" style={{ background: isTrainer ? 'linear-gradient(135deg,#EF4444,#F97316)' : 'linear-gradient(135deg,#10B981,#059669)', padding:'2rem' }}>
+               <div className="hero-inner">
+                 <h2 className="hero-title s" style={{ color:'#fff' }}>{isTrainer ? 'Head Trainer Command Center — Coach Vikram Singh' : 'Club Nutrition & Macro Studio — Dt. Pooja Sharma'}</h2>
+               </div>
+             </div>
+             <div className="kpi-row">
+               {(isTrainer
+                 ? [['Assigned Athletes','10'],['Sessions Today','8'],['Avg Strength Gain','+14%'],['Floor Readiness','96%']]
+                 : [['Active Diet Clients','10'],['Avg Macro Adherence','89%'],['Daily Meal Plans','10'],['Consultations Today','5']]
+               ).map(([l,v],i)=>(
+                 <div key={l} className="kpi-card"><div className="kpi-label">{l}</div><div className="kpi-value">{v}</div></div>
+               ))}
+             </div>
+           </main>
+         </div>
+       )}
       {modal && (
         <div className="modal-backdrop" onClick={() => setModal(null)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
@@ -2143,7 +2172,7 @@ export default function App() {
           </div>
         </div>
       )}
-      {(isStaff || isMember) && <Toast toasts={toasts} onDismiss={dismissToast} />}
+       {(isStaff || isMember || isTrainer || isNutritionist) && <Toast toasts={toasts} onDismiss={dismissToast} />}
     </div>
   )
 }
