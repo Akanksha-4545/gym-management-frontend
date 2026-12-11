@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import {
-  ArrowRight, Check, Clock, Calendar, Dumbbell, Eye, EyeOff,
+  ArrowRight, Check, Clock, Calendar, Dumbbell, Droplets, Eye, EyeOff,
   Gift, Leaf, Lock, Mail, Phone, Zap, Target, Users,
   Dumbbell as DumbbellIcon, Heart, Sparkles,
 } from 'lucide-react'
