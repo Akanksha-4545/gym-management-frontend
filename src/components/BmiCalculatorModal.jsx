@@ -86,13 +86,13 @@ export default function BmiCalculatorModal({ open, onClose, theme, onToggleTheme
   }
 
   const themedInputStyle = isLight
-    ? { ...inputStyle, background: '#F8FAFC', border: '1px solid #CBD5E1', color: '#0F172A' }
+    ? { ...inputStyle, background: '#FFFFFF', border: '1px solid #CBD5E1', color: '#0F172A', colorScheme: 'light' }
     : inputStyle
   const themedResultCellStyle = isLight
-    ? { ...resultCellStyle, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.05)' }
+    ? { ...resultCellStyle, background: '#F8FAFC', border: '1px solid #E2E8F0', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)' }
     : resultCellStyle
   const themedResultLabelStyle = isLight
-    ? { ...resultLabelStyle, color: '#475569' }
+    ? { ...resultLabelStyle, color: '#64748B' }
     : resultLabelStyle
   const themedResultValueStyle = isLight
     ? { ...resultValueStyle, color: '#0F172A' }
@@ -145,7 +145,7 @@ export default function BmiCalculatorModal({ open, onClose, theme, onToggleTheme
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(5, 8, 15, 0.86)',
+        background: isLight ? 'rgba(15, 23, 42, 0.45)' : 'rgba(5, 8, 15, 0.86)',
         backdropFilter: 'blur(10px)',
         WebkitBackdropFilter: 'blur(10px)',
         zIndex: 9999,
@@ -168,7 +168,7 @@ export default function BmiCalculatorModal({ open, onClose, theme, onToggleTheme
           borderRadius: '16px',
           background: isLight ? '#FFFFFF' : '#111827',
           border: isLight ? '1px solid #E2E8F0' : '1px solid rgba(255,255,255,0.12)',
-          boxShadow: isLight ? '0 4px 16px rgba(15, 23, 42, 0.05)' : '0 24px 64px rgba(0,0,0,0.65)',
+          boxShadow: isLight ? '0 12px 32px rgba(15, 23, 42, 0.10)' : '0 24px 64px rgba(0,0,0,0.65)',
           color: isLight ? '#0F172A' : '#F8FAFC',
         }}
       >
@@ -187,6 +187,7 @@ export default function BmiCalculatorModal({ open, onClose, theme, onToggleTheme
               fontFamily: "'Space Grotesk', sans-serif",
               fontSize: '1.35rem',
               lineHeight: 1.2,
+              color: isLight ? '#0F172A' : '#F8FAFC',
             }}
           >
             BMI & Macros Calculator
@@ -205,7 +206,7 @@ export default function BmiCalculatorModal({ open, onClose, theme, onToggleTheme
                 padding: '7px 12px',
                 borderRadius: 999,
                 border: isLight ? '1px solid #CBD5E1' : '1px solid rgba(255,255,255,0.12)',
-                background: isLight ? '#F8FAFC' : '#090D16',
+                background: isLight ? '#F1F5F9' : '#090D16',
                 color: isLight ? '#0F172A' : '#F8FAFC',
                 fontSize: '0.8rem',
                 fontWeight: 700,
@@ -226,7 +227,7 @@ export default function BmiCalculatorModal({ open, onClose, theme, onToggleTheme
               flex: 'none',
               borderRadius: 10,
               border: isLight ? '1px solid #CBD5E1' : '1px solid rgba(255,255,255,0.12)',
-              background: isLight ? '#F8FAFC' : '#090D16',
+              background: isLight ? '#F1F5F9' : '#090D16',
               color: isLight ? '#0F172A' : '#F8FAFC',
               fontSize: '1.25rem',
               lineHeight: 1,
@@ -305,7 +306,7 @@ export default function BmiCalculatorModal({ open, onClose, theme, onToggleTheme
           </div>
           <div className="bmi-result-cell" style={themedResultCellStyle}>
             <span style={themedResultLabelStyle}>Recommended Tier</span>
-              <span className={`bmi-result-value ${flashValue ? 'changed' : ''}`} style={{ ...themedResultValueStyle, color: '#10B981' }}>
+              <span className={`bmi-result-value ${flashValue ? 'changed' : ''}`} style={{ ...themedResultValueStyle, color: isLight ? '#047857' : '#10B981' }}>
               {result ? result.tier : '—'}
             </span>
           </div>

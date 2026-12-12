@@ -96,7 +96,7 @@ const SEARCH_RECORD_SOURCES = [
 const STATUS_COLORS = { 
   active: '#10B981', paid: '#10B981', working: '#10B981', completed: '#10B981', 
   pending: '#F59E0B', maintenance: '#F59E0B', upcoming: '#F59E0B', 
-  inactive: '#94A3B8', expired: '#EF4444', checked_in: '#06B6D4', checked_out: '#94A3B8',
+  inactive: '#64748B', expired: '#EF4444', checked_in: '#06B6D4', checked_out: '#64748B',
   confirmed: '#10B981'
 }
 const ZONE_COLORS = { 
@@ -217,7 +217,6 @@ function CircularProgress({
           fontFamily: "'Space Grotesk', sans-serif",
           fontSize: '1.15rem',
           fontWeight: 700,
-          color: 'var(--fg-primary)',
           lineHeight: 1.1,
           whiteSpace: 'nowrap'
         }}>{value}</div>
@@ -227,7 +226,6 @@ function CircularProgress({
           fontWeight: 600,
           letterSpacing: '0.06em',
           textTransform: 'uppercase',
-          color: 'var(--fg-muted)',
           marginTop: '0.15rem'
         }}>{label}</div>
       </div>
@@ -269,8 +267,8 @@ function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
           cy={center}
           r={outerRadius}
           fill="none"
-          stroke="rgba(255,255,255,0.12)"
           strokeWidth={outerStroke}
+          style={{ stroke: 'var(--border-subtle)' }}
         />
         <circle
           cx={center}
@@ -291,8 +289,8 @@ function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
           cy={center}
           r={innerRadius}
           fill="none"
-          stroke="rgba(255,255,255,0.12)"
           strokeWidth={innerStroke}
+          style={{ stroke: 'var(--border-subtle)' }}
         />
         <circle
           cx={center}
@@ -320,10 +318,10 @@ function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
         textAlign: 'center',
         gap: '2px'
       }}>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '1.1rem', fontWeight: 800, color: 'var(--fg-primary)', lineHeight: 1.1 }}>{`${Math.round(workoutPct)}%`}</div>
-        <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-muted)' }}>WORKOUT</div>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '1.1rem', fontWeight: 800, color: 'var(--fg-primary)', lineHeight: 1.1 }}>{kcalTarget}</div>
-        <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-muted)' }}>KCAL</div>
+        <div className="dual-progress-value">{`${Math.round(workoutPct)}%`}</div>
+        <div className="dual-progress-label">WORKOUT</div>
+        <div className="dual-progress-value">{kcalTarget}</div>
+        <div className="dual-progress-label">KCAL</div>
       </div>
       <div className="dual-progress-legend" style={{ 
         display: 'flex', 
@@ -612,7 +610,7 @@ function MemberMealRecipes() {
             style={{
               padding: '7px 14px',
               borderRadius: '999px',
-              border: '1px solid rgba(148,163,184,0.25)',
+              border: '1px solid var(--border-subtle)',
               cursor: 'pointer',
               fontSize: '0.8rem',
               fontWeight: 700,
@@ -1115,6 +1113,7 @@ function WeeklyChart() {
           return (
           <g pointerEvents="none">
             <rect
+              className="chart-tooltip-rect"
               x={tooltipX}
               y={tooltipY}
               width={tooltipWidth}
@@ -1137,6 +1136,7 @@ function WeeklyChart() {
               {hovered.day}
             </text>
             <text
+              className="chart-tooltip-main"
               x={tooltipX + tooltipWidth / 2}
               y={tooltipY + 38}
               textAnchor="middle"
@@ -1147,6 +1147,7 @@ function WeeklyChart() {
               {`${hovered.checkins} Check-ins`}
             </text>
             <text
+              className="chart-tooltip-revenue"
               x={tooltipX + tooltipWidth / 2}
               y={tooltipY + 54}
               textAnchor="middle"
@@ -1163,9 +1164,9 @@ function WeeklyChart() {
         {/* Legend */}
         <g>
           <rect x={20} y={8} width={12} height={12} rx={3} fill="url(#chartWorkoutGradient)" />
-          <text x={38} y={18} fontFamily="'Space Grotesk', sans-serif" fontSize="11" fill="#94A3B8">Check-ins</text>
+          <text className="chart-legend-text" x={38} y={18} fontFamily="'Space Grotesk', sans-serif" fontSize="11" fill="#94A3B8">Check-ins</text>
           <rect x={150} y={8} width={12} height={12} rx={3} fill="url(#chartRevenueGradient)" />
-          <text x={168} y={18} fontFamily="'Space Grotesk', sans-serif" fontSize="11" fill="#94A3B8">Revenue</text>
+          <text className="chart-legend-text" x={168} y={18} fontFamily="'Space Grotesk', sans-serif" fontSize="11" fill="#94A3B8">Revenue</text>
         </g>
       </svg>
     </div>
@@ -1210,7 +1211,7 @@ function ZoneCard({ zone, isActive, onClick }) {
       <img src={image} alt={zone.label} loading="lazy" onError={(e)=>{e.currentTarget.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E'}} />
       <div className="zone-card-content">
         <div className="zone-icon" style={{ background: `linear-gradient(135deg, ${zone.color}, ${zone.color}CC)` }}>
-          <Icon size={20} color="#090D16" />
+          <Icon size={20} color="#FFFFFF" />
         </div>
         <h3 className="zone-card-title">{zone.label}</h3>
         <p className="zone-card-desc">
@@ -1244,11 +1245,11 @@ function ExploreZones({ activeZone, onZoneChange }) {
               className={`zone-pill zone-pill-${z.id} ${activeZone === z.id ? 'active' : ''}`}
               style={{ 
                 '--zone-color': z.color,
-                borderColor: activeZone === z.id ? 'transparent' : 'rgba(148, 163, 184, 0.14)',
-                color: activeZone === z.id ? '#fff' : '#94A3B8',
+                borderColor: activeZone === z.id ? 'transparent' : 'var(--border-subtle)',
+                color: activeZone === z.id ? '#fff' : 'var(--fg-secondary)',
                 background: activeZone === z.id 
                   ? `linear-gradient(135deg, ${z.color}, ${z.color}CC)` 
-                  : '#0F141C'
+                  : 'var(--bg-elevated)'
               }}
               onClick={() => onZoneChange(z.id)}
             >
@@ -1523,7 +1524,7 @@ function PeakTrafficTrainers() { const hourLabels = ['6 AM', '9 AM', '12 PM', '3
           {[0.25, 0.5, 0.75, 1].map((ratio) => {
             const y = baselineY - ratio * (baselineY - topY)
             return (
-              <line key={ratio} x1="28" x2={chartWidth - 28} y1={y} y2={y} stroke="rgba(148,163,184,0.10)" strokeDasharray="3 4" />
+              <line className="peak-grid-line" key={ratio} x1="28" x2={chartWidth - 28} y1={y} y2={y} stroke="rgba(148,163,184,0.10)" strokeDasharray="3 4" />
             )
           })}
           <path d={areaPath} fill="url(#peakTrafficFillGradient)" stroke="none" />
@@ -1542,7 +1543,7 @@ function PeakTrafficTrainers() { const hourLabels = ['6 AM', '9 AM', '12 PM', '3
               />
               {hoveredHour === i && (
                 <>
-                  <circle cx={point.x} cy={point.y} r="4.5" fill="#FFFFFF" stroke="#6366F1" strokeWidth="2" pointerEvents="none" />
+                  <circle cx={point.x} cy={point.y} r="4.5" stroke="#6366F1" strokeWidth="2" pointerEvents="none" style={{ fill: 'var(--bg-secondary)' }} />
                   <text x={point.x} y={point.y - 18} textAnchor="middle" fontFamily="'Space Grotesk', sans-serif" fontSize="10" fontWeight="700" fill="#6366F1">{point.value}</text>
                 </>
               )}
@@ -1610,7 +1611,7 @@ function RoleSidebar({ role, activeId, onSelect, onLogout, onCloseDrawer }) {
     <aside className="sidebar" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1)' }}>
       <div className="brand" style={{ marginBottom: '1.25rem' }}>
         <div className="brand-badge" style={{ background: `linear-gradient(135deg, ${brand.color}, ${brand.color}CC)` }}>
-          <BrandIcon size={20} color="#090D16" />
+          <BrandIcon size={20} color="#FFFFFF" />
         </div>
         <div>
           <div className="brand-name" style={{ color: brand.color, fontWeight: 800 }}>{brand.name}</div>
@@ -1886,7 +1887,6 @@ function WeeklySessionLoadChart() {
                 className="chart-value"
                 x={x + barWidth / 2}
                 y={yBase - height - 6}
-                fill="#F8FAFC"
                 fontSize="10"
                 fontWeight="700"
                 style={{ animation: 'fadeUp 0.3s both', animationDelay: `${i * 100 + 200}ms` }}

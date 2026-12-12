@@ -1244,6 +1244,7 @@ const LANDING_CSS = `
   transform: translateY(-4px);
 }
 .apex-tier-popular {
+  overflow: visible;
   border-color: rgba(16,185,129,0.4);
   box-shadow: 0 0 0 1px rgba(16,185,129,0.25), 0 20px 48px rgba(0,0,0,0.4);
 }
@@ -1576,7 +1577,7 @@ const LANDING_CSS = `
 }
 
 [data-theme="light"] .apex-landing {
-  background: #F4F6FA; color: #0F172A;
+  background: #F1F5F9; color: #0F172A;
 }
 [data-theme="light"] .apex-ticker {
   background: linear-gradient(90deg, #F1F5F9 0%, #FFFFFF 50%, #F1F5F9 100%);
@@ -1696,13 +1697,13 @@ const LANDING_CSS = `
 [data-theme="light"] .apex-portal-highlights li { color: #475569; }
 [data-theme="light"] .apex-portal-highlights li svg { color: #059669; }
 [data-theme="light"] .apex-portal-form-card { background: #FFFFFF; border: 1px solid #E2E8F0; box-shadow: 0 4px 16px rgba(15,23,42,0.05); }
-[data-theme="light"] .apex-role-card-inner { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.16); color: #F8FAFC; }
-[data-theme="light"] .apex-role-card:hover .apex-role-card-inner { border-color: #10B981; box-shadow: 0 8px 24px rgba(15,23,42,0.1); }
-[data-theme="light"] .apex-role-card.active .apex-role-card-inner { background: linear-gradient(145deg, rgba(16, 185, 129, 0.18), rgba(15, 23, 42, 0.96)); border: 1.5px solid #10B981; box-shadow: 0 0 24px rgba(16, 185, 129, 0.22); }
-[data-theme="light"] .apex-role-icon { background: rgba(16,185,129,0.12); color: #10B981; }
-[data-theme="light"] .apex-role-card.active .apex-role-icon { background: #10B981; color: #090D16; }
-[data-theme="light"] .apex-role-label { color: #F8FAFC; }
-[data-theme="light"] .apex-role-desc { color: #94A3B8; }
+[data-theme="light"] .apex-role-card-inner { background: #F8FAFC; border: 1px solid #CBD5E1; color: #0F172A; }
+[data-theme="light"] .apex-role-card:hover .apex-role-card-inner { border-color: #059669; box-shadow: 0 8px 24px rgba(15,23,42,0.08); }
+[data-theme="light"] .apex-role-card.active .apex-role-card-inner { background: linear-gradient(145deg, #ECFDF5, #FFFFFF); border: 1.5px solid #059669; box-shadow: 0 4px 16px rgba(15,23,42,0.06); }
+[data-theme="light"] .apex-role-icon { background: rgba(16,185,129,0.12); color: #059669; }
+[data-theme="light"] .apex-role-card.active .apex-role-icon { background: #059669; color: #FFFFFF; }
+[data-theme="light"] .apex-role-label { color: #0F172A; }
+[data-theme="light"] .apex-role-desc { color: #475569; }
 [data-theme="light"] .apex-demo-box { background: #F8FAFC; border: 1px solid #E2E8F0; }
 [data-theme="light"] .apex-demo-box-title { color: #0F172A; }
 [data-theme="light"] .apex-demo-box-note { color: #475569; }
@@ -1759,6 +1760,40 @@ const LANDING_CSS = `
 .apex-floor-load-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
 .apex-floor-load-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg,#10B981,#6366F1); transition: width 0.8s ease-out; }
 .apex-floor-load-pct { font-size: 0.75rem; color: #94A3B8; font-variant-numeric: tabular-nums; }
+
+/* Theme-blended scrollbars */
+.apex-landing * { scrollbar-width: thin; scrollbar-color: rgba(99,102,241,0.35) transparent; }
+.apex-landing ::-webkit-scrollbar { width: 6px; height: 6px; }
+.apex-landing ::-webkit-scrollbar-track { background: transparent; }
+.apex-landing ::-webkit-scrollbar-thumb { background: rgba(99,102,241,0.35); border-radius: 999px; }
+[data-theme="light"] .apex-landing * { scrollbar-color: rgba(100,116,139,0.3) transparent; }
+[data-theme="light"] .apex-landing ::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.3); }
+
+/* Light mode final cascade */
+[data-theme="light"] .apex-floor-load-strip { background: #FFFFFF; border: 1px solid #CBD5E1; box-shadow: 0 4px 16px rgba(15,23,42,0.05); }
+[data-theme="light"] .apex-floor-load-strip h3,
+[data-theme="light"] .apex-floor-load-head { color: #0F172A; }
+[data-theme="light"] .apex-floor-load-pct { color: #475569; }
+[data-theme="light"] .apex-floor-load-bar { background: #E2E8F0; }
+[data-theme="light"] .apex-tier-amount { color: #0F172A; }
+[data-theme="light"] .apex-tier-period { color: #64748B; }
+[data-theme="light"] .apex-tier-header h3 { color: #0F172A; }
+[data-theme="light"] .apex-tier-popular { overflow: visible; }
+[data-theme="light"] .apex-popular-badge { z-index: 2; color: #FFFFFF; box-shadow: 0 4px 16px rgba(16,185,129,0.35); }
+[data-theme="light"] .apex-builder-group legend { color: #0F172A; }
+[data-theme="light"] .apex-opt-meta { color: #059669; }
+[data-theme="light"] .apex-section-head strong { color: #0F172A; }
+[data-theme="light"] .apex-trainer-name { color: #0F172A; }
+[data-theme="light"] .apex-occupancy-bar { background: #E2E8F0; }
+[data-theme="light"] .apex-monogram rect { stroke: #CBD5E1; }
+[data-theme="light"] .apex-hero .apex-telemetry-value { color: #FFFFFF; }
+[data-theme="light"] .apex-hero .apex-telemetry-value span { color: #FFFFFF; }
+[data-theme="light"] .apex-hero .apex-telemetry-label { color: #CBD5E1; }
+[data-theme="light"] .apex-hero .apex-telemetry-suffix { color: #94A3B8; }
+[data-theme="light"] .apex-hero .apex-telemetry-divider { background: rgba(255,255,255,0.14); }
+[data-theme="light"] .apex-hero .apex-btn-outline { background: rgba(255,255,255,0.92); border-color: #CBD5E1; color: #0F172A; }
+[data-theme="light"] .apex-footer-brand .apex-brand-text strong { color: #0F172A; }
+[data-theme="light"] .apex-footer-brand .apex-brand-text small { color: #475569; }
 `
 
 export { LandingPage }
