@@ -51,11 +51,30 @@ const BMI_CSS = `
 .bmi-modal-spring {
   animation: modalSpringIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
+.bmi-modal-spring button,
+.bmi-modal-spring input,
+.bmi-modal-spring select {
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bmi-modal-spring select option {
+  background: #111827;
+  color: #F8FAFC;
+}
+[data-theme="light"] .bmi-modal-spring select option {
+  background: #FFFFFF;
+  color: #0F172A;
+}
+.bmi-modal-spring { scrollbar-width: thin; scrollbar-color: #2D3A54 #0B0F1A; }
+.bmi-modal-spring::-webkit-scrollbar-track { background: #0B0F1A; }
+.bmi-modal-spring::-webkit-scrollbar-thumb { background: #2D3A54; border-radius: 999px; }
+[data-theme="light"] .bmi-modal-spring { scrollbar-color: #CBD5E1 #F1F5F9; }
+[data-theme="light"] .bmi-modal-spring::-webkit-scrollbar-track { background: #F1F5F9; }
+[data-theme="light"] .bmi-modal-spring::-webkit-scrollbar-thumb { background: #CBD5E1; }
 .bmi-result-cell {
-  transition: transform 0.25s ease, box-shadow 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .bmi-result-value {
-  transition: transform 0.25s ease, color 0.3s ease, text-shadow 0.3s ease;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s cubic-bezier(0.22, 1, 0.36, 1), text-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .bmi-result-value.changed {
   animation: bmiValuePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -86,8 +105,8 @@ export default function BmiCalculatorModal({ open, onClose, theme, onToggleTheme
   }
 
   const themedInputStyle = isLight
-    ? { ...inputStyle, background: '#FFFFFF', border: '1px solid #CBD5E1', color: '#0F172A', colorScheme: 'light' }
-    : inputStyle
+    ? { ...inputStyle, background: '#FFFFFF', border: '1px solid #CBD5E1', color: '#0F172A', colorScheme: 'light', transition: 'all 0.25s cubic-bezier(0.22, 1, 0.36, 1)' }
+    : { ...inputStyle, background: '#111827', colorScheme: 'dark', transition: 'all 0.25s cubic-bezier(0.22, 1, 0.36, 1)' }
   const themedResultCellStyle = isLight
     ? { ...resultCellStyle, background: '#F8FAFC', border: '1px solid #E2E8F0', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)' }
     : resultCellStyle

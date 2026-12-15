@@ -5,8 +5,8 @@ import { USE_MOCK_DATA } from './services/api.js'
 import * as mock from './data/mockData.js'
 import {
   LayoutDashboard, Users, Dumbbell, ClipboardList, Salad, CalendarCheck,
-  Wrench, Calendar, CreditCard, Search, Menu, X, ChevronRight, ChevronLeft, Receipt, Activity,
-  CheckCircle2, Plus, Timer, Target, Droplets, Zap, Leaf, Dumbbell as DumbbellIcon,
+  Wrench, Calendar, CreditCard, Search, Menu, X, ChevronRight, ChevronLeft, Activity,
+  CheckCircle2, Plus, Timer, Target, Droplets, Zap, Leaf, Dumbbell as DumbbellIcon, QrCode,
   Sparkles, Heart, Utensils, CircleCheck, ShieldAlert
 } from 'lucide-react'
 import './App.css'
@@ -345,7 +345,7 @@ function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
           textTransform: 'uppercase'
         }}>
           <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#6366F1' }} />
-          Workout Ring
+          WORKOUT RING
         </span>
         <span className="legend-pill" style={{ 
           display: 'inline-flex', 
@@ -362,10 +362,61 @@ function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
           textTransform: 'uppercase'
         }}>
           <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10B981' }} />
-          Kcal Ring
+          KCAL RING
         </span>
       </div>
     </div>
+  )
+}
+
+/* ==========================================================================
+   QR Pass code graphic (Member Portal Gate Pass modal)
+   Deterministic pseudo-QR matrix with finder patterns, rendered as crisp
+   SVG modules (#0F172A) on a white card (#FFFFFF).
+   ========================================================================== */
+function makeQrMatrix(size = 25) {
+  const m = Array.from({ length: size }, () => Array(size).fill(0))
+  const setFinder = (ox, oy) => {
+    for (let y = 0; y < 7; y++) {
+      for (let x = 0; x < 7; x++) {
+        const edge = x === 0 || x === 6 || y === 0 || y === 6
+        const core = x >= 2 && x <= 4 && y >= 2 && y <= 4
+        if (edge || core) m[oy + y][ox + x] = 1
+      }
+    }
+  }
+  setFinder(0, 0)
+  setFinder(size - 7, 0)
+  setFinder(0, size - 7)
+  let s = 123456789
+  const rand = () => {
+    s = (s * 1664525 + 1013904223) % 4294967296
+    return s / 4294967296
+  }
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (m[y][x]) continue
+      if ((x < 8 && y < 8) || (x >= size - 8 && y < 8) || (x < 8 && y >= size - 8)) continue
+      if (rand() > 0.52) m[y][x] = 1
+    }
+  }
+  return m
+}
+
+function QrPassSvg() {
+  const N = 25
+  const matrix = makeQrMatrix(N)
+  const rects = []
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      if (matrix[y][x]) rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#0F172A" />)
+    }
+  }
+  return (
+    <svg viewBox={`0 0 ${N} ${N}`} className="qr-pass-svg" shapeRendering="crispEdges" role="img" aria-label="QR code">
+      <rect x={0} y={0} width={N} height={N} fill="#FFFFFF" />
+      {rects}
+    </svg>
   )
 }
 
@@ -374,16 +425,18 @@ function DualProgressRing({ workoutPct = 0, kcalPct = 0, kcalTarget = 1800 }) {
    Category tabs · glowing spotlight cards with @keyframes cardSlideFade
    ← Prev / Next → controls · "Mark Session Complete ✓" buttons
    ========================================================================== */
-function MemberWorkoutDietSwitcher({ workoutDone, dietDone, onToggleWorkout, onToggleDiet, onStartRestTimer }) {
+function MemberWorkoutDietSwitcher({ workoutDone, dietDone, onToggleWorkout, onToggleDiet, onStartRestTimer, exerciseChecks = {}, onToggleExercise = () => {} }) {
   const [category, setCategory] = useState('workout')
   const [activeIndex, setActiveIndex] = useState(0)
   const [direction, setDirection] = useState('next')
+  const [sessionWorkout, setSessionWorkout] = useState(null)
   const trackRef = useRef(null)
 
   const workoutCards = mock.member_workouts.map((w) => {
     const wp = mock.workout_plans.find((p) => p.wplan_id === w.wplan_id)
     return {
       id: w.mem_work_id,
+      wplanId: w.wplan_id,
       title: wp?.title ?? 'Workout Plan',
       meta: `${wp?.goal ?? ''} · ${wp?.Level ?? ''}`,
       done: !!workoutDone[w.mem_work_id],
@@ -431,6 +484,24 @@ function MemberWorkoutDietSwitcher({ workoutDone, dietDone, onToggleWorkout, onT
 
   const visibleEnd = Math.min(safeIndex + 3, cards.length)
 
+  const sessionExercises = sessionWorkout
+    ? mock.workout_plan_exercises.filter((e) => e.wplan_id === sessionWorkout.wplanId)
+    : []
+
+  useEffect(() => {
+    if (!sessionWorkout) return
+    const handler = (e) => { if (e.key === 'Escape') setSessionWorkout(null) }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [sessionWorkout])
+
+  const exerciseRestLabel = (setsReps) => {
+    const sr = String(setsReps || '')
+    if (/^\d+\s*rounds/.test(sr)) return '45s'
+    if (/^\d+\s*x/.test(sr)) return (parseInt(sr.match(/^\d+/)[0], 10) >= 4) ? '90s' : '60s'
+    return '60s'
+  }
+
   return (
     <div className="card glass-card workout-diet-card border-glow" style={{ gridColumn: '1 / -1' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -465,7 +536,7 @@ function MemberWorkoutDietSwitcher({ workoutDone, dietDone, onToggleWorkout, onT
           <article
             key={`${category}-${c.id}`}
             className={`switcher-card ${c.done ? 'switcher-done' : ''} ${i === safeIndex ? 'switcher-card-active' : ''}`}
-            onClick={() => setActiveIndex(i)}
+            onClick={() => { setActiveIndex(i); if (category === 'workout') setSessionWorkout(c) }}
             style={{
               '--slide-delta': direction === 'next' ? '24px' : '-24px',
               animation: `cardSlideFade 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards`,
@@ -502,6 +573,32 @@ function MemberWorkoutDietSwitcher({ workoutDone, dietDone, onToggleWorkout, onT
           Next →
         </button>
       </div>
+      {sessionWorkout && (
+        <div className="modal-backdrop" onClick={() => setSessionWorkout(null)}>
+          <div className="modal workout-session-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>Workout Session Checklist</h2>
+              <button type="button" className="modal-close" onClick={() => setSessionWorkout(null)} aria-label="Close">&times;</button>
+            </div>
+            <div className="modal-body">
+              <p className="modal-sub" style={{ padding: '0 1.75rem' }}>{sessionWorkout.title} — tick an exercise to update your Workout % ring in the welcome banner.</p>
+              <div className="workout-session-list">
+                {sessionExercises.map((ex) => (
+                  <label key={ex.w_ex_id} className="workout-check-item">
+                    <input
+                      type="checkbox"
+                      checked={!!exerciseChecks[ex.w_ex_id]}
+                      onChange={() => onToggleExercise(ex.w_ex_id)}
+                    />
+                    <span className="workout-check-name">{ex.exercise_name}</span>
+                    <span className="workout-check-meta">{ex.sets_reps} · Rest {exerciseRestLabel(ex.sets_reps)}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -589,17 +686,27 @@ const INDIAN_MEAL_RECIPES = [
   },
 ]
 
+const splitRecipeSteps = (text) => String(text || '')
+  .split('. ')
+  .map((s) => s.trim())
+  .filter(Boolean)
+
 function MemberMealRecipes() {
   const [activeFilter, setActiveFilter] = useState('High Protein')
-  const [expandedRecipeId, setExpandedRecipeId] = useState(null)
+  const [recipeModalMeal, setRecipeModalMeal] = useState(null)
   const visibleMeals = INDIAN_MEAL_RECIPES.filter((meal) => meal.categories.includes(activeFilter))
 
-  const toggleRecipe = (id) => setExpandedRecipeId((prev) => (prev === id ? null : id))
+  useEffect(() => {
+    if (!recipeModalMeal) return
+    const handler = (e) => { if (e.key === 'Escape') setRecipeModalMeal(null) }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [recipeModalMeal])
 
   return (
     <div className="card glass-card border-glow" style={{ gridColumn: '1 / -1' }}>
       <h3 className="card-title">Nutrition & Meal Prep Recipes</h3>
-      <p className="card-sub">Authentic Indian high-protein & low-carb meals from your diet plan — tap a recipe to expand.</p>
+      <p className="card-sub">Authentic Indian high-protein & low-carb meals from your diet plan — tap View Recipe &amp; Ingredients to open a pop-up.</p>
       <div aria-label="Meal recipe filters" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '14px 0 18px' }}>
         {MEAL_FILTERS.map((filter) => (
           <button
@@ -626,7 +733,7 @@ function MemberMealRecipes() {
         {visibleMeals.map((meal, i) => (
           <article 
             key={meal.id} 
-            className={`meal-card glass-card ${expandedRecipeId === meal.id ? 'expanded' : ''}`}
+            className="meal-card glass-card"
             style={{ 
               overflow: 'hidden', 
               borderRadius: '16px', 
@@ -682,33 +789,62 @@ function MemberMealRecipes() {
               <button
                 type="button"
                 className="btn-ghost sm"
-                aria-expanded={expandedRecipeId === meal.id}
-                onClick={() => toggleRecipe(meal.id)}
+                onClick={() => setRecipeModalMeal(meal)}
                 style={{ marginTop: 'auto', alignSelf: 'flex-start', padding: '6px 12px' }}
               >
-                {expandedRecipeId === meal.id ? 'Hide Recipe' : 'View Recipe & Ingredients'}
+                View Recipe & Ingredients
               </button>
-              <div className={`recipe-detail ${expandedRecipeId === meal.id ? 'open' : ''}`} style={{ 
-                fontSize: '0.85rem', 
-                color: 'var(--fg-secondary)',
-                maxHeight: expandedRecipeId === meal.id ? '500px' : 0,
-                opacity: expandedRecipeId === meal.id ? 1 : 0,
-                overflow: expandedRecipeId === meal.id ? 'visible' : 'hidden',
-                transition: 'max-height 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease, margin-top 0.3s ease',
-                marginTop: expandedRecipeId === meal.id ? '8px' : 0
-              }}>
-                <strong style={{ color: 'var(--fg-primary)', display: 'block', marginBottom: '6px' }}>Ingredients</strong>
-                <ul style={{ margin: '6px 0 10px', paddingLeft: '18px', lineHeight: 1.7 }}>
-                  {meal.ingredients.map((ingredient) => (
-                    <li key={ingredient}>{ingredient}</li>
-                  ))}
-                </ul>
-                <p style={{ margin: 0, lineHeight: 1.6 }}>{meal.instructions}</p>
-              </div>
             </div>
           </article>
         ))}
       </div>
+      {recipeModalMeal && (
+        <div className="modal-backdrop" onClick={() => setRecipeModalMeal(null)}>
+          <div className="modal recipe-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>{recipeModalMeal.name}</h2>
+              <button type="button" className="modal-close" onClick={() => setRecipeModalMeal(null)} aria-label="Close">&times;</button>
+            </div>
+            <div className="modal-body">
+              <div className="recipe-modal-media">
+                <img
+                  src={recipeModalMeal.img}
+                  alt={recipeModalMeal.name}
+                  onError={(e) => { e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg>' }}
+                />
+              </div>
+              <div className="recipe-modal-info">
+                <div className="recipe-modal-meta">
+                  <span>{recipeModalMeal.time}</span>
+                  <span>{recipeModalMeal.kcal} kcal</span>
+                </div>
+                <div className="recipe-modal-macros">
+                  <span>Protein {recipeModalMeal.protein}g</span>
+                  <span>Carbs {recipeModalMeal.macroSplit.carbs}g</span>
+                  <span>Fats {recipeModalMeal.macroSplit.fat}g</span>
+                  <span>kcal {recipeModalMeal.kcal}</span>
+                </div>
+                <div className="recipe-modal-section">
+                  <strong>Ingredients</strong>
+                  <ul>
+                    {recipeModalMeal.ingredients.map((ingredient) => (
+                      <li key={ingredient}>{ingredient}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="recipe-modal-section">
+                  <strong>Preparation</strong>
+                  <ol>
+                    {splitRecipeSteps(recipeModalMeal.instructions).map((step, idx) => (
+                      <li key={idx}>{step}</li>
+                    ))}
+                  </ol>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -803,10 +939,6 @@ function MemberActivities({ joinedEvents = {}, onToggleEvent }) {
         <div>
           <div className="ep-title" style={{ marginBottom: '4px' }}>Activities &amp; Events</div>
           <p style={{ margin: '2px 0 10px', fontSize: '0.82rem', color: 'var(--fg-muted)' }}>Upcoming club activities &amp; workshops — filter by category and join in one click.</p>
-        </div>
-        <div className="carousel-controls" aria-label="Club events carousel controls">
-          <button type="button" className="switcher-nav-btn" onClick={goPrev} aria-label="Previous events">← Prev</button>
-          <button type="button" className="switcher-nav-btn" onClick={goNext} aria-label="Next events">Next →</button>
         </div>
       </div>
       <div aria-label="Activity category filters" className="event-filter-pills">
@@ -1565,13 +1697,13 @@ function PeakTrafficTrainers() { const hourLabels = ['6 AM', '9 AM', '12 PM', '3
           const utilization = trainerUtilization[i] ?? 80
           const specialization = mock.trainer_specializations.find((s) => s.trainer_id === trainer.trainer_id)?.specialization
           return (
-            <div key={trainer.trainer_id} style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px', animation: `fadeUp 0.4s cubic-bezier(0.4, 0, 0.2, 1) ${0.5 + i * 0.1}s both` }}>
+            <div key={trainer.trainer_id} style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px', minWidth: 0, animation: `fadeUp 0.4s cubic-bezier(0.4, 0, 0.2, 1) ${0.5 + i * 0.1}s both` }}>
               <Avatar name={trainer.trainer_name} size="sm" />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--fg-primary)' }}>{trainer.trainer_name}</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--fg-muted)' }}>{specialization ? `${specialization} · ` : ''}{`${utilization}% utilization`}</div>
+              <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--fg-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{trainer.trainer_name}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--fg-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{specialization ? `${specialization} · ` : ''}{`${utilization}% utilization`}</div>
               </div>
-              <span className="badge" style={{ color: '#10B981', background: 'rgba(16,185,129,0.14)', border: '1px solid rgba(16,185,129,0.35)' }}>{`${utilization}%`}</span>
+              <span className="badge" style={{ color: '#10B981', background: 'rgba(16,185,129,0.14)', border: '1px solid rgba(16,185,129,0.35)', whiteSpace: 'nowrap', flexShrink: 0 }}>{`${utilization}%`}</span>
             </div>
           )
         })}
@@ -1674,7 +1806,7 @@ function NutritionistHeader({ onLogout }) {
 }
 
 /* ---------------------------------------------------------------- TRAINER HERO */
-function TrainerHero() {
+function TrainerHero({ setCreatePlanOpen, setFloorInspectOpen }) {
   return (
     <section className="trainer-hero">
       <img
@@ -1691,8 +1823,8 @@ function TrainerHero() {
         <div className="trainer-hero-kicker">HEAD TRAINER COMMAND CENTER</div>
         <h2 className="trainer-hero-title">Head Trainer Command Center</h2>
         <div className="trainer-hero-actions">
-          <button className="btn-primary"><Plus size={16} /> Assign Workout Plan</button>
-          <button className="btn-ghost">View Floor Zones</button>
+          <button className="btn-primary" onClick={() => setCreatePlanOpen(true)}><Plus size={16} /> Create Workout Plan</button>
+          <button className="btn-ghost" onClick={() => setFloorInspectOpen(true)}>Inspect Floor Capacity</button>
         </div>
       </div>
     </section>
@@ -1700,7 +1832,7 @@ function TrainerHero() {
 }
 
 /* ---------------------------------------------------------------- NUTRITIONIST HERO */
-function NutritionistHero() {
+function NutritionistHero({ setAssignDiet, setCreatePlanOpen }) {
   return (
     <section className="nutritionist-hero">
       <img
@@ -1717,8 +1849,8 @@ function NutritionistHero() {
         <div className="nutritionist-hero-kicker">CLUB NUTRITION &amp; MACRO STUDIO</div>
         <h2 className="nutritionist-hero-title">Club Nutrition &amp; Macro Studio</h2>
         <div className="nutritionist-hero-actions">
-          <button className="btn-emerald"><Plus size={16} /> Assign Indian Diet Plan</button>
-          <button className="btn-ghost">Open BMI &amp; Macro Tool</button>
+          <button className="btn-emerald" onClick={() => setAssignDiet({ memberId: 1, dplanId: 1 })}><Plus size={16} /> Assign Diet Plan</button>
+          <button className="btn-ghost" onClick={() => setCreatePlanOpen(true)}>+ Custom Indian Plan</button>
         </div>
       </div>
     </section>
@@ -1974,7 +2106,7 @@ function FloorZoneCapacityCard() {
 }
 
 /* ---------------------------------------------------------------- ATHLETE ROSTER & PROGRAM ASSIGNER (trainer) */
-function AthleteRoster({ assignRoutine, setAssignRoutine, handleAssignRoutine }) {
+function AthleteRoster({ assignRoutine, setAssignRoutine, handleAssignRoutine, memberWorkoutsMap = {}, workoutPlans = mock.workout_plans, setRoutineModal }) {
   const today = new Date().toISOString().slice(0, 10)
   const attendanceByMember = {}
   mock.Attendance.forEach((a) => {
@@ -2002,11 +2134,15 @@ function AthleteRoster({ assignRoutine, setAssignRoutine, handleAssignRoutine })
           </thead>
           <tbody>
             {mock.members.map((member, i) => {
-              const workout = mock.member_workouts.find((w) => w.member_id === member.member_id)
-              const plan = workout ? mock.workout_plans.find((p) => p.wplan_id === workout.wplan_id) : null
+              const wplanId = memberWorkoutsMap?.[member.member_id]
+              const plan = wplanId ? mock.workout_plans.find((p) => p.wplan_id === wplanId) : null
               const streak = attendanceByMember[member.member_id] || 0
               return (
-                <tr key={member.member_id} className="roster-row" style={{ animation: `fadeUp 0.35s cubic-bezier(0.4, 0, 0.2, 1) ${0.05 + i * 0.06}s both` }}>
+                <tr key={member.member_id} className="roster-row" onClick={() => {
+                  const wplanId = memberWorkoutsMap?.[member.member_id]
+                  const plan = wplanId ? mock.workout_plans.find((p) => p.wplan_id === wplanId) : null
+                  if (plan) setRoutineModal({ member, plan })
+                }} style={{ animation: `fadeUp 0.35s cubic-bezier(0.4, 0, 0.2, 1) ${0.05 + i * 0.06}s both`, cursor: 'pointer' }}>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <Avatar name={member.full_name} size="sm" />
@@ -2037,17 +2173,17 @@ function AthleteRoster({ assignRoutine, setAssignRoutine, handleAssignRoutine })
                     <div className="roster-streak">{streak} day{streak !== 1 ? 's' : ''}</div>
                   </td>
                   <td>
-                    <div className="roster-actions">
+                    <div className="roster-actions" onClick={(e) => e.stopPropagation()}>
                       <select
                         className="roster-select"
-                        value={assignRoutine?.memberId === member.member_id ? (assignRoutine?.wplanId || '') : ''}
+                        value={assignRoutine?.memberId === member.member_id ? (assignRoutine?.wplanId || '') : (memberWorkoutsMap?.[member.member_id] || '')}
                         onChange={(e) => {
                           const val = e.target.value
                           if (val) handleAssignRoutine(member.member_id, Number(val))
                         }}
                       >
                         <option value="">Assign Routine</option>
-                        {mock.workout_plans.map((p) => (
+                        {workoutPlans.map((p) => (
                           <option key={p.wplan_id} value={p.wplan_id}>
                             {p.title}
                           </option>
@@ -2065,19 +2201,119 @@ function AthleteRoster({ assignRoutine, setAssignRoutine, handleAssignRoutine })
   )
 }
 
+/* ----------------------------------------------------------------
+   ROUTINE EXERCISE HELPERS (trainer "View Routine Exercises" modal)
+   ---------------------------------------------------------------- */
+const ROUTINE_MUSCLE_GROUPS = {
+  'Goblet Squats': 'Quadriceps, Glutes',
+  'Bench Press': 'Chest, Triceps',
+  'Battle Rope Intervals': 'Shoulders, Core',
+  'Sun Salutation Flow': 'Full Body',
+  'Burpee Complex': 'Full Body',
+  'Deadlift': 'Hamstrings, Glutes, Lower Back',
+  'Plank Variations': 'Core',
+  'Kettlebell Swing': 'Glutes, Hamstrings',
+  'Freestyle Swim': 'Full Body, Shoulders',
+  'Roll Up Series': 'Abs, Core',
+}
+
+const parseSetsReps = (setsReps) => {
+  const s = String(setsReps || '')
+  const m = s.match(/^(\d+)\s*x\s*(\d+)([a-z%]*)$/i)
+  if (m) return { sets: m[1], reps: `${m[2]}${m[3]}` }
+  const m2 = s.match(/^(\d+)\s*rounds?$/i)
+  if (m2) return { sets: m2[1], reps: 'rounds' }
+  return { sets: '—', reps: s || '—' }
+}
+
+const routineRestLabel = (setsReps) => {
+  const s = String(setsReps || '')
+  if (/rounds/i.test(s)) return '45s'
+  const mx = s.match(/^(\d+)/)
+  if (mx) return parseInt(mx[1], 10) >= 4 ? '90s' : '60s'
+  return '60s'
+}
+
 /* ---------------------------------------------------------------- TRAINER BODY */
-function TrainerBody({ view, assignRoutine, setAssignRoutine, handleAssignRoutine }) {
+function TrainerBody({ view, assignRoutine, setAssignRoutine, handleAssignRoutine, memberWorkoutsMap, workoutPlans, setRoutineModal, setCreatePlanOpen, setFloorInspectOpen }) {
+  const [queueDone, setQueueDone] = useState(
+    Object.fromEntries(mock.trainer_schedule.slice(0, 5).map((s) => [s.schedule_id, s.status === 'completed']))
+  )
   return (
     <>
       {view === 'overview' && (
         <>
-          <TrainerHero />
+          <TrainerHero setCreatePlanOpen={setCreatePlanOpen} setFloorInspectOpen={setFloorInspectOpen} />
           <TrainerKPIRow />
           <div className="mid-row">
             <WeeklySessionLoadChart />
             <FloorZoneCapacityCard />
           </div>
-          <AthleteRoster assignRoutine={assignRoutine} setAssignRoutine={setAssignRoutine} handleAssignRoutine={handleAssignRoutine} />
+          <div className="mid-row">
+            <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.4s both' }}>
+              <div className="card-header">
+                <h3 className="card-title">Today&rsquo;s Coaching Queue</h3>
+                <p className="card-sub">Upcoming floor sessions &bull; 1-click Mark Completed / Active toggle</p>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 0' }}>
+                {mock.trainer_schedule.slice(0, 5).map((s) => {
+                  const trainer = mock.trainers.find((tr) => tr.trainer_id === s.trainer_id)
+                  const done = queueDone[s.schedule_id] ?? (s.status === 'completed')
+                  return (
+                    <div
+                      key={s.schedule_id}
+                      style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', border: '1px solid var(--glass-border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', cursor: 'pointer' }}
+                      onClick={() => {}}
+                    >
+                      <Avatar name={trainer?.trainer_name} size="sm" />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--fg-primary)' }}>{`Coach ${trainer?.trainer_name}`}</div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--fg-muted)' }}>{s.floor_area} &bull; {s.shift_start.slice(0, 5)} &ndash; {s.shift_end.slice(0, 5)}</div>
+                      </div>
+                      <span
+                        className="badge"
+                        style={{
+                          background: done ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)',
+                          color: done ? '#10B981' : '#EF4444',
+                          border: `1px solid ${done ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`,
+                          cursor: 'pointer',
+                        }}
+                        onClick={(e) => { e.stopPropagation(); const next = !done; setQueueDone(prev => ({ ...prev, [s.schedule_id]: next })); addToast(next ? 'Session Completed' : 'Session Active', `Floor session for ${trainer?.trainer_name} marked ${next ? 'completed' : 'active'}`, 'success') }}
+                      >
+                        {done ? 'Completed' : 'Active'}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+            <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.5s both' }}>
+              <div className="card-header">
+                <h3 className="card-title">Muscle Group &amp; Goal Distribution</h3>
+                <p className="card-sub">Horizontal progress bars across active assigned routines</p>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '8px 0' }}>
+                {[
+                  { name: 'Strength', pct: 40, color: '#EF4444' },
+                  { name: 'HIIT', pct: 55, color: '#06B6D4' },
+                  { name: 'Mobility', pct: 30, color: '#10B981' },
+                  { name: 'Endurance', pct: 45, color: '#F59E0B' },
+                  { name: 'Core', pct: 25, color: '#8B5CF6' },
+                ].map((g) => (
+                  <div key={g.name} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', fontWeight: 700, color: 'var(--fg-primary)' }}>
+                      <span>{g.name}</span>
+                      <span>{g.pct}%</span>
+                    </div>
+                    <div className="mg-track">
+                      <div style={{ height: '100%', width: `${g.pct}%`, background: g.color, borderRadius: '999px', transition: 'width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)' }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <AthleteRoster assignRoutine={assignRoutine} setAssignRoutine={setAssignRoutine} handleAssignRoutine={handleAssignRoutine} memberWorkoutsMap={memberWorkoutsMap} workoutPlans={workoutPlans} setRoutineModal={setRoutineModal} />
         </>
       )}
       {view === 'athletes' && (
@@ -2087,7 +2323,7 @@ function TrainerBody({ view, assignRoutine, setAssignRoutine, handleAssignRoutin
               <h3 className="card-title">My Athletes ({mock.members.length})</h3>
               <p className="card-sub">Full athlete roster with program assignment</p>
             </div>
-            <AthleteRoster assignRoutine={assignRoutine} setAssignRoutine={setAssignRoutine} handleAssignRoutine={handleAssignRoutine} />
+            <AthleteRoster assignRoutine={assignRoutine} setAssignRoutine={setAssignRoutine} handleAssignRoutine={handleAssignRoutine} memberWorkoutsMap={memberWorkoutsMap} workoutPlans={workoutPlans} setRoutineModal={setRoutineModal} />
           </section>
         </>
       )}
@@ -2097,9 +2333,9 @@ function TrainerBody({ view, assignRoutine, setAssignRoutine, handleAssignRoutin
             <h3 className="card-title">Workout Programming</h3>
             <p className="card-sub">Available workout plans to assign</p>
           </div>
-          <div className="split-tables">
-            <div className="table-wrap">
-              <table>
+          <div className="split-tables" style={{ gridTemplateColumns: '1fr' }}>
+            <div className="table-wrap" style={{ width: '100%' }}>
+              <table style={{ width: '100%' }}>
                 <thead>
                   <tr>
                     <th>Plan</th>
@@ -2110,15 +2346,26 @@ function TrainerBody({ view, assignRoutine, setAssignRoutine, handleAssignRoutin
                   </tr>
                 </thead>
                 <tbody>
-                  {mock.workout_plans.map((p, i) => (
-                    <tr key={p.wplan_id} className="table-row" style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${i * 0.05}s both` }}>
-                      <td>{p.title}</td>
-                      <td>{p.goal}</td>
-                      <td>{p.Level}</td>
-                      <td>{mock.trainers.find((t) => t.trainer_id === p.trainer_id)?.trainer_name}</td>
-                      <td><StatusBadge value={p.status} /></td>
-                    </tr>
-                  ))}
+                  {workoutPlans.map((p, i) => {
+                    const trainer = mock.trainers.find((t) => t.trainer_id === p.trainer_id)
+                    return (
+                      <tr
+                        key={p.wplan_id}
+                        className="table-row"
+                        style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${i * 0.05}s both`, cursor: 'pointer' }}
+                        onClick={() => {
+                          const ex = mock.workout_plan_exercises.find((e) => e.wplan_id === p.wplan_id)
+                          if (ex) setRoutineModal({ member: { full_name: trainer?.trainer_name, member_id: p.trainer_id }, plan: p })
+                        }}
+                      >
+                        <td>{p.title}</td>
+                        <td>{p.goal}</td>
+                        <td>{p.Level}</td>
+                        <td>{trainer?.trainer_name}</td>
+                        <td><StatusBadge value={p.status} /></td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
@@ -2144,9 +2391,9 @@ function TrainerBody({ view, assignRoutine, setAssignRoutine, handleAssignRoutin
             {mock.trainer_schedule.map((s, i) => (
               <li key={s.schedule_id} style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${i * 0.05}s both` }}>
                 <Avatar name={mock.trainers.find((tr) => tr.trainer_id === s.trainer_id)?.trainer_name} size="sm" />
-                <div>
-                  <div className="tl-title">{s.floor_area}</div>
-                  <div className="tl-sub">{s.shift_start.slice(0, 5)} &ndash; {s.shift_end.slice(0, 5)} &bull; {s.work_day}</div>
+                  <div>
+                    <div className="tl-title">Coach {mock.trainers.find((tr) => tr.trainer_id === s.trainer_id)?.trainer_name} &bull; {s.floor_area}</div>
+                    <div className="tl-sub">{s.shift_start.slice(0, 5)} &ndash; {s.shift_end.slice(0, 5)} &bull; {s.work_day}</div>
                 </div>
                 <StatusBadge value={s.status} />
               </li>
@@ -2194,14 +2441,14 @@ function MacroDistributionDonut() {
               ))}
             </defs>
             <circle cx="110" cy="110" r={radius} fill="none" stroke="rgba(148,163,184,0.12)" strokeWidth="20" />
-            {arcs.map((arc) => (
+            {arcs.map((arc, i) => (
               <circle
                 key={arc.name}
                 cx="110"
                 cy="110"
                 r={radius}
                 fill="none"
-                stroke={`url(#macroGrad${segments.indexOf(arc)})`}
+                stroke={`url(#macroGrad${i})`}
                 strokeWidth="20"
                 strokeDasharray={`${Math.max(arc.segmentLength - 4, 0)} ${circumference - arc.segmentLength + 4}`}
                 strokeDashoffset={-arc.startOffset}
@@ -2233,8 +2480,24 @@ function MacroDistributionDonut() {
   )
 }
 
+/* ----------------------------------------------------------------
+   DIET PLAN IMAGE MAP (Nutritionist Portal only)
+   ---------------------------------------------------------------- */
+const DIET_PLAN_IMAGES = {
+  1: 'https://images.pexels.com/photos/704569/pexels-photo-704569.jpeg?auto=compress&cs=tinysrgb&w=600',
+  2: 'https://images.pexels.com/photos/2474661/pexels-photo-2474661.jpeg?auto=compress&cs=tinysrgb&w=600',
+  3: 'https://images.pexels.com/photos/376464/pexels-photo-376464.jpeg?auto=compress&cs=tinysrgb&w=600',
+  4: 'https://images.pexels.com/photos/566566/pexels-photo-566566.jpeg?auto=compress&cs=tinysrgb&w=600',
+  5: 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=600',
+  6: 'https://images.pexels.com/photos/1059905/pexels-photo-1059905.jpeg?auto=compress&cs=tinysrgb&w=600',
+  7: 'https://images.pexels.com/photos/1092730/pexels-photo-1092730.jpeg?auto=compress&cs=tinysrgb&w=600',
+  8: 'https://images.pexels.com/photos/1410235/pexels-photo-1410235.jpeg?auto=compress&cs=tinysrgb&w=600',
+  9: 'https://images.pexels.com/photos/958545/pexels-photo-958545.jpeg?auto=compress&cs=tinysrgb&w=600',
+  10: 'https://images.pexels.com/photos/1640772/pexels-photo-1640772.jpeg?auto=compress&cs=tinysrgb&w=600',
+}
+
 /* ---------------------------------------------------------------- CLIENT COMPLIANCE LIST (nutritionist) */
-function ClientComplianceList({ assignDiet, setAssignDiet, handleAssignDiet }) {
+function ClientComplianceList({ assignDiet, setAssignDiet, handleAssignDiet, memberDietsMap = {}, setDietPlanModal }) {
   return (
     <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both' }}>
       <div className="card-header">
@@ -2257,7 +2520,8 @@ function ClientComplianceList({ assignDiet, setAssignDiet, handleAssignDiet }) {
           <tbody>
             {mock.members_diets.map((d, i) => {
               const member = mock.members.find((m) => m.member_id === d.member_id)
-              const diet = mock.dietplans.find((dp) => dp.dplan_id === d.dplan_id)
+              const assignedDplanId = memberDietsMap?.[member?.member_id] || d.dplan_id
+              const diet = mock.dietplans.find((dp) => dp.dplan_id === assignedDplanId)
               const kcalPct = 60 + ((i * 13) % 35)
               const proteinPct = 55 + ((i * 17) % 40)
               return (
@@ -2314,7 +2578,7 @@ function ClientComplianceList({ assignDiet, setAssignDiet, handleAssignDiet }) {
                     <div className="roster-actions">
                       <select
                         className="roster-select"
-                        value={assignDiet?.memberId === member?.member_id ? (assignDiet?.dplanId || '') : ''}
+                        value={assignDiet?.memberId === member?.member_id ? (assignDiet?.dplanId || '') : (memberDietsMap?.[member?.member_id] || '')}
                         onChange={(e) => {
                           const val = e.target.value
                           if (val) handleAssignDiet(member?.member_id, Number(val))
@@ -2340,16 +2604,69 @@ function ClientComplianceList({ assignDiet, setAssignDiet, handleAssignDiet }) {
 }
 
 /* ---------------------------------------------------------------- NUTRITIONIST BODY */
-function NutritionistBody({ view, assignDiet, setAssignDiet, handleAssignDiet }) {
+function NutritionistBody({ view, assignDiet, setAssignDiet, handleAssignDiet, memberDietsMap, setDietPlanModal, setCreatePlanOpen }) {
   return (
     <>
       {view === 'overview' && (
         <>
-          <NutritionistHero />
+          <NutritionistHero setAssignDiet={setAssignDiet} setCreatePlanOpen={setCreatePlanOpen} />
           <NutritionistKPIRow />
           <div className="mid-row">
             <MacroDistributionDonut />
-            <ClientComplianceList assignDiet={assignDiet} setAssignDiet={setAssignDiet} handleAssignDiet={handleAssignDiet} />
+            <ClientComplianceList assignDiet={assignDiet} setAssignDiet={setAssignDiet} handleAssignDiet={handleAssignDiet} memberDietsMap={memberDietsMap} setDietPlanModal={setDietPlanModal} />
+          </div>
+          <div className="mid-row">
+            <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.4s both' }}>
+              <div className="card-header">
+                <h3 className="card-title">Daily Hydration &amp; Macro Adherence Summary</h3>
+                <p className="card-sub">Client hydration and macro target tracking for today</p>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px', padding: '8px 0' }}>
+                {[
+                  { label: 'Hydration', value: '72%', color: '#06B6D4', sub: '2.2L / 3L' },
+                  { label: 'Protein', value: '88%', color: '#10B981', sub: '132g / 150g' },
+                  { label: 'Macro Adherence', value: '81%', color: '#F59E0B', sub: 'On track' },
+                ].map((item) => (
+                  <div key={item.label} style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '12px', border: '1px solid var(--glass-border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)' }}>
+                    <div style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--fg-muted)' }}>{item.label}</div>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 800, color: item.color }}>{item.value}</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--fg-secondary)' }}>{item.sub}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.5s both' }}>
+              <div className="card-header">
+                <h3 className="card-title">Today&rsquo;s Client Consultations</h3>
+                <p className="card-sub">Quick check-in actions for scheduled consultations</p>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '8px 0' }}>
+                {mock.members_diets.slice(0, 4).map((d, i) => {
+                  const member = mock.members.find((m) => m.member_id === d.member_id)
+                  const diet = mock.dietplans.find((dp) => dp.dplan_id === d.dplan_id)
+                  return (
+                    <div
+                      key={d.mem_diet_id}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '8px 12px', border: '1px solid var(--glass-border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)' }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
+                        <Avatar name={member?.full_name} size="sm" />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--fg-primary)' }}>{member?.full_name}</div>
+                          <div style={{ fontSize: '0.72rem', color: 'var(--fg-muted)' }}>{diet?.plan_name} &bull; {d.status}</div>
+                        </div>
+                      </div>
+                      <button
+                        className="btn-ghost sm"
+                        onClick={() => addToast('Check-In Complete', `${member?.full_name} consultation checked in`, 'success')}
+                      >
+                        Complete Check-In
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
           </div>
         </>
       )}
@@ -2360,7 +2677,7 @@ function NutritionistBody({ view, assignDiet, setAssignDiet, handleAssignDiet })
               <h3 className="card-title">Client Diet Plans ({mock.members_diets.filter((d) => d.status === 'active').length})</h3>
               <p className="card-sub">All client diet assignments</p>
             </div>
-            <ClientComplianceList assignDiet={assignDiet} setAssignDiet={setAssignDiet} handleAssignDiet={handleAssignDiet} />
+            <ClientComplianceList assignDiet={assignDiet} setAssignDiet={setAssignDiet} handleAssignDiet={handleAssignDiet} memberDietsMap={memberDietsMap} setDietPlanModal={setDietPlanModal} />
           </section>
         </>
       )}
@@ -2370,14 +2687,33 @@ function NutritionistBody({ view, assignDiet, setAssignDiet, handleAssignDiet })
             <h3 className="card-title">Indian Meal Library</h3>
             <p className="card-sub">High-protein Indian meal plans from dietplan_meals</p>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '14px' }}>
-            {mock.dietplan_meals.map((m, i) => (
-              <div key={m.meal_id} className="meal-card glass-card border-glow" style={{ animation: `fadeUp 0.4s ${0.1 + i * 0.06}s both`, padding: '14px', minHeight: '220px', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#6366F1', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '6px' }}>{m.meal_type}</div>
-                <div className="roster-name" style={{ fontSize: '0.95rem', marginBottom: '4px' }}>{m.food_item}</div>
-                <div className="roster-meta" style={{ color: 'var(--fg-muted)', fontSize: '0.75rem', marginTop: 'auto' }}>Diet Plan #{m.dplan_id}</div>
-              </div>
-            ))}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '14px' }}>
+            {mock.dietplans.map((plan, i) => {
+              const meals = mock.dietplan_meals.filter((m) => m.dplan_id === plan.dplan_id)
+              const sample = meals.slice(0, 2).map((m) => m.food_item).join(' • ')
+              const imageUrl = DIET_PLAN_IMAGES[plan.dplan_id] || DIET_PLAN_IMAGES[1]
+              return (
+                <div
+                  key={plan.dplan_id}
+                  className="diet-plan-card glass-card border-glow"
+                  onClick={() => setDietPlanModal(plan)}
+                  style={{ animation: `fadeUp 0.4s ${0.1 + i * 0.06}s both`, padding: '16px', minHeight: '250px', display: 'flex', flexDirection: 'column', gap: '8px', cursor: 'pointer' }}
+                >
+                  <img
+                    src={imageUrl}
+                    alt={`${plan.plan_name} meal`}
+                    className="diet-plan-img"
+                    loading="lazy"
+                    style={{ width: '100%', height: '130px', objectFit: 'cover', borderRadius: '10px', display: 'block', background: 'var(--bg-elevated)' }}
+                    onError={(e) => { e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="600" height="130"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E' }}
+                  />
+                  <div className="diet-plan-kicker">INDIAN DIET PLAN</div>
+                  <div className="diet-plan-name">{plan.plan_name}</div>
+                  <div className="diet-plan-meta">{plan.calories} kcal &bull; {plan.protein}g protein &bull; {plan.status}</div>
+                  <div className="diet-plan-meals" style={{ marginTop: 'auto' }}>{sample || 'No meals assigned'}</div>
+                </div>
+              )
+            })}
           </div>
         </section>
       )}
@@ -2441,13 +2777,28 @@ export default function App() {
   const [toasts, setToasts] = useState([])
   const [attendance, setAttendance] = useState(mock.Attendance)
   const [workoutDone, setWorkoutDone] = useState({})
+  const [exerciseChecks, setExerciseChecks] = useState({})
   const [dietDone, setDietDone] = useState({})
   const [eventReg, setEventReg] = useState({})
   const [trainerView, setTrainerView] = useState('overview')
   const [nutritionistView, setNutritionistView] = useState('overview')
   const [assignRoutine, setAssignRoutine] = useState(null)
   const [assignDiet, setAssignDiet] = useState(null)
+  const [routineModal, setRoutineModal] = useState(null)
+  const [dietPlanModal, setDietPlanModal] = useState(null)
   const [qrOpen, setQrOpen] = useState(false)
+  const [memberWorkoutsMap, setMemberWorkoutsMap] = useState(
+    Object.fromEntries(mock.member_workouts.map((w) => [w.member_id, w.wplan_id]))
+  )
+  const [memberDietsMap, setMemberDietsMap] = useState(
+    Object.fromEntries(mock.members_diets.map((d) => [d.member_id, d.dplan_id]))
+  )
+  const [createPlanOpen, setCreatePlanOpen] = useState(false)
+  const [workoutPlans, setWorkoutPlans] = useState([...mock.workout_plans])
+  const [floorInspectOpen, setFloorInspectOpen] = useState(false)
+  const [scanMemberOpen, setScanMemberOpen] = useState(false)
+  const [scanMemberPreview, setScanMemberPreview] = useState(mock.members[0])
+  const [qrGateOpen, setQrGateOpen] = useState(false)
   const [bmiOpen, setBmiOpen] = useState(false)
   const [cardFlipped, setCardFlipped] = useState(false)
   const [restOpen, setRestOpen] = useState(false)
@@ -2483,6 +2834,24 @@ export default function App() {
     }, 1000)
     return () => clearInterval(id)
   }, [restRunning])
+
+  useEffect(() => {
+    if (!qrGateOpen) return
+    const handler = (e) => { if (e.key === 'Escape') setQrGateOpen(false) }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [qrGateOpen])
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (e.key === 'Escape') {
+        if (routineModal) setRoutineModal(null)
+        if (dietPlanModal) setDietPlanModal(null)
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [routineModal, dietPlanModal])
   const [inspector, setInspector] = useState(null)
   const addToast = useCallback((title, msg, type = 'success') => {
     const id = Date.now()
@@ -2548,7 +2917,11 @@ export default function App() {
     setWorkoutDone(prev => ({ ...prev, [id]: !prev[id] }))
     addToast(workoutDone[id] ? 'Workout Unmarked' : 'Workout Completed', 'Keep up the great work!')
   }
-  
+
+  const toggleExerciseCheck = (wExId) => {
+    setExerciseChecks(prev => ({ ...prev, [wExId]: !prev[wExId] }))
+  }
+
   const toggleDiet = (id) => {
     setDietDone(prev => ({ ...prev, [id]: !prev[id] }))
     addToast(dietDone[id] ? 'Meal Unmarked' : 'Meal Logged', 'Nutrition tracked!')
@@ -2563,18 +2936,49 @@ export default function App() {
   const handleAssignRoutine = (memberId, wplanId) => {
     setAssignRoutine({ memberId, wplanId })
     addToast('Routine Assigned', `Workout plan assigned to member #${memberId}`, 'success')
+    setMemberWorkoutsMap((prev) => ({ ...prev, [memberId]: wplanId }))
     setTimeout(() => setAssignRoutine(null), 2000)
   }
 
   const handleAssignDiet = (memberId, dplanId) => {
     setAssignDiet({ memberId, dplanId })
     addToast('Diet Plan Assigned', `Indian diet plan assigned to member #${memberId}`, 'success')
+    setMemberDietsMap((prev) => ({ ...prev, [memberId]: dplanId }))
     setTimeout(() => setAssignDiet(null), 2000)
   }
 
+  const handleCreateWorkoutPlan = (title, goal, level) => {
+    const nextId = Math.max(0, ...workoutPlans.map((p) => p.wplan_id)) + 1
+    const newPlan = { wplan_id: nextId, trainer_id: 1, title, goal, Level: level, status: 'active' }
+    setWorkoutPlans((prev) => [...prev, newPlan])
+    setCreatePlanOpen(false)
+    addToast('Workout Plan Created', `${title} added to programming`, 'success')
+  }
+
+  const handleConfirmScanMember = (memberId) => {
+    const member = mock.members.find((m) => m.member_id === memberId)
+    const now = new Date()
+    const newRow = {
+      att_id: Date.now(),
+      mem_sub_id: memberId,
+      visit_date: now.toISOString().slice(0, 10),
+      in_time: now.toTimeString().slice(0, 5),
+      out_time: null,
+      status: 'checked_in',
+    }
+    setAttendance((prev) => [newRow, ...prev])
+    setScanMemberOpen(false)
+    addToast('Gate Check-In Confirmed', `${member?.full_name || 'Member #'+memberId} checked in`, 'success')
+  }
+
   const wTotal = mock.member_workouts.length
-  const wDone = Object.values(workoutDone).filter(Boolean).length
-  const workoutPct = wTotal ? Math.round((wDone / wTotal) * 100) : 0
+  const wDoneCount = wTotal
+    ? mock.member_workouts.filter((w) => (
+      workoutDone[w.mem_work_id]
+      || mock.workout_plan_exercises.filter((e) => e.wplan_id === w.wplan_id).every((e) => !!exerciseChecks[e.w_ex_id])
+    )).length
+    : 0
+  const workoutPct = wTotal ? Math.round((wDoneCount / wTotal) * 100) : 0
   const dTotal = mock.members_diets.length
   const dDone = Object.values(dietDone).filter(Boolean).length
   const dietPct = dTotal ? Math.round((dDone / dTotal) * 100) : 0
@@ -2751,6 +3155,7 @@ export default function App() {
               <div className="hero-actions">
                 <button className="btn-primary" onClick={() => setModal({ view: 'members' })}><Plus size={16} /> Add Member</button>
                 <button className="btn-ghost" onClick={() => go('payments')}>View Payments</button>
+                <button className="btn-ghost" onClick={() => setScanMemberOpen(true)}><QrCode size={16} /> Scan Member QR</button>
               </div>
             </div>
           </section>
@@ -2866,16 +3271,19 @@ export default function App() {
             <div className="card glass-card border-glow" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.5s both' }}>
               <h3 className="card-title">Trainer Schedule &amp; Events</h3>
               <ul className="timeline">
-                {mock.trainer_schedule.map(s => (
-                  <li key={s.schedule_id} style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${s.schedule_id * 0.05}s both` }}>
-                    <Avatar name={mock.trainers.find(tr => tr.trainer_id === s.trainer_id)?.trainer_name} size="sm" />
-                    <div>
-                      <div className="tl-title">{s.floor_area}</div>
-                      <div className="tl-sub">{s.shift_start.slice(0,5)} – {s.shift_end.slice(0,5)} &bull; {s.work_day}</div>
-                    </div>
-                    <StatusBadge value={s.status} />
-                  </li>
-                ))}
+                {mock.trainer_schedule.map(s => {
+                  const tr = mock.trainers.find(t => t.trainer_id === s.trainer_id)
+                  return (
+                    <li key={s.schedule_id} className="staff-schedule-row" style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${s.schedule_id * 0.05}s both` }}>
+                      <Avatar name={tr?.trainer_name} size="sm" />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div className="tl-title">Coach {tr?.trainer_name} &bull; {s.floor_area}</div>
+                        <div className="tl-sub">{s.shift_start.slice(0,5)} – {s.shift_end.slice(0,5)} &bull; {s.work_day}</div>
+                      </div>
+                      <StatusBadge value={s.status} />
+                    </li>
+                  )
+                })}
                 {mock.events.slice(0, 2).map(e => (
                   <li key={'e' + e.event_id} style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${0.5 + e.event_id * 0.05}s both` }}>
                     <Avatar name={mock.trainers.find(tr => tr.trainer_id === e.trainer_id)?.trainer_name} size="sm" />
@@ -2894,14 +3302,15 @@ export default function App() {
                 <div className="quick-actions">
                   <button className="btn-primary" onClick={() => setModal({ view: 'members' })}><Plus size={16} /> Add Member</button>
                   <button className="btn-primary" onClick={() => setModal({ view: 'payments' })}><Plus size={16} /> Record Payment</button>
+                  <button className="btn-ghost" onClick={() => setScanMemberOpen(true)}><QrCode size={16} /> Scan Member QR</button>
                 </div>
               </div>
-              <div className="split-tables">
+              <div className="checkins-payments-stack" style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '18px' }}>
                 <div className="table-wrap">
                   <table className="mini-table">
                     <thead><tr><th>Member</th><th>Date</th><th>Status</th></tr></thead>
                     <tbody>
-                      {mock.Attendance.map(a => {
+                      {attendance.map(a => {
                         const ms = mock.member_membership.find(m => m.mem_sub_id === a.mem_sub_id)
                         const m = mock.members.find(x => x.member_id === ms?.member_id)
                         return <tr key={a.att_id} style={{ animation: `fadeUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${a.att_id * 0.05}s both` }}><td><Avatar name={m?.full_name} size="sm" /> {m?.full_name}</td><td>{a.visit_date}</td><td><StatusBadge value={a.status} /></td></tr>
@@ -3025,9 +3434,14 @@ export default function App() {
             gradientStops={[{ offset: 0, color: '#06B6D4' }, { offset: 100, color: '#22D3EE' }]}
           />
         </div>
-        <button className="btn-primary pulse-dot" onClick={handleQuickCheckIn}>
-          <span className="btn-pulse-ring" /><Plus size={16} /> Quick Check-In
-        </button>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button className="btn-primary pulse-dot" onClick={handleQuickCheckIn}>
+            <span className="btn-pulse-ring" /><Plus size={16} /> Quick Check-In
+          </button>
+          <button className="btn-primary pulse-dot" onClick={() => setQrGateOpen(true)}>
+            <span className="btn-pulse-ring" /><QrCode size={16} /> View QR Gate Pass
+          </button>
+        </div>
       </section>
 
       <div className="flip-card" style={{ animation: 'fadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s both' }}>
@@ -3047,7 +3461,7 @@ export default function App() {
         </div>
       </div>
 
-      <MemberWorkoutDietSwitcher workoutDone={workoutDone} dietDone={dietDone} onToggleWorkout={toggleWorkout} onToggleDiet={toggleDiet} onStartRestTimer={() => { setRestPreset(60); setRestSeconds(60); setRestRunning(true); setRestOpen(true); }} />
+      <MemberWorkoutDietSwitcher workoutDone={workoutDone} dietDone={dietDone} onToggleWorkout={toggleWorkout} onToggleDiet={toggleDiet} onStartRestTimer={() => { setRestPreset(60); setRestSeconds(60); setRestRunning(true); setRestOpen(true); }} exerciseChecks={exerciseChecks} onToggleExercise={toggleExerciseCheck} />
 
       <MemberMealRecipes />
 
@@ -3181,28 +3595,29 @@ export default function App() {
           <MemberActivities joinedEvents={eventReg} onToggleEvent={toggleEvent} />
           <div className="ep-section">
             <div className="ep-title">Invoice History</div>
-            <div className="invoice-grid">
-              {mock.Payment.map((p, i) => (
-                <article
-                  key={p.payment_id}
-                  className="invoice-card glass-card"
-                  style={{ animation: `fadeUp 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 70}ms backwards` }}
-                >
-                  <div className="invoice-card-top">
-                    <span className="invoice-icon-badge" aria-hidden="true"><Receipt size={16} /></span>
-                    <div className="invoice-meta">
-                      <div className="ep-name invoice-title">Invoice #{p.payment_id}</div>
-                      <div className="ep-meta">{p.pay_mode} • {new Date(p.pay_date).toLocaleDateString('en-US')}</div>
-                    </div>
-                    {String(p.status).toLowerCase() === 'paid' ? (
-                      <span className="invoice-paid-pill">✓ Paid</span>
-                    ) : (
-                      <StatusBadge value={p.status} />
-                    )}
-                  </div>
-                  <div className="invoice-amount">₹{Number(p.amount).toLocaleString('en-IN')}</div>
-                </article>
-              ))}
+            <div className="table-wrap">
+              <table className="invoice-history-table">
+                <thead>
+                  <tr>
+                    <th>Invoice ID</th>
+                    <th>Payment Mode</th>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {mock.Payment.map((p) => (
+                    <tr key={p.payment_id}>
+                      <td>#{p.payment_id}</td>
+                      <td>{p.pay_mode}</td>
+                      <td>{new Date(p.pay_date).toLocaleDateString('en-US')}</td>
+                      <td>₹{Number(p.amount).toLocaleString('en-IN')}</td>
+                      <td>{String(p.status).toLowerCase() === 'paid' ? <span className="invoice-paid-pill">✓ PAID</span> : <StatusBadge value={p.status} />}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -3233,7 +3648,29 @@ export default function App() {
             <div className="main-wrap dashboard-container">
                {isTrainer ? <TrainerHeader onLogout={() => setAuth(null)} /> : <NutritionistHeader onLogout={() => setAuth(null)} />}
              <main className="main">
-{isTrainer ? <TrainerBody view={trainerView} assignRoutine={assignRoutine} setAssignRoutine={setAssignRoutine} handleAssignRoutine={handleAssignRoutine} /> : <NutritionistBody view={nutritionistView} assignDiet={assignDiet} setAssignDiet={setAssignDiet} handleAssignDiet={handleAssignDiet} />}
+ {isTrainer ? (
+  <TrainerBody
+    view={trainerView}
+    assignRoutine={assignRoutine}
+    setAssignRoutine={setAssignRoutine}
+    handleAssignRoutine={handleAssignRoutine}
+    memberWorkoutsMap={memberWorkoutsMap}
+    workoutPlans={workoutPlans}
+    setRoutineModal={setRoutineModal}
+    setCreatePlanOpen={setCreatePlanOpen}
+    setFloorInspectOpen={setFloorInspectOpen}
+  />
+) : (
+  <NutritionistBody
+    view={nutritionistView}
+    assignDiet={assignDiet}
+    setAssignDiet={setAssignDiet}
+    handleAssignDiet={handleAssignDiet}
+    memberDietsMap={memberDietsMap}
+    setDietPlanModal={setDietPlanModal}
+    setCreatePlanOpen={setCreatePlanOpen}
+  />
+)}
              </main>
            </div>
          </div>
@@ -3299,6 +3736,239 @@ export default function App() {
           </div>
         </div>
       )}
+       {qrGateOpen && (
+        <div className="modal-backdrop" onClick={() => setQrGateOpen(false)}>
+          <div className="modal qr-gate-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>View QR Gate Pass</h2>
+              <button type="button" className="modal-close" onClick={() => setQrGateOpen(false)} aria-label="Close">&times;</button>
+            </div>
+            <div className="qr-gate-body">
+              <div className="qr-gate-info">
+                <div className="qr-gate-row"><span>Member Name</span><strong>{currentMember.full_name}</strong></div>
+                <div className="qr-gate-row"><span>Member ID</span><strong>#{currentMember.member_id}</strong></div>
+                <div className="qr-gate-row"><span>Active Membership Tier</span><strong>{mock.membership_plan.find((p) => p.plan_id === mock.member_membership[0].plan_id)?.plan_name} • Active</strong></div>
+                <div className="qr-gate-row"><span>Club Hours</span><strong>05:30 AM – 11:30 PM</strong></div>
+                <div className="qr-floor-badge">4 Floors · Capacity 32</div>
+              </div>
+              <div className="qr-pass-card">
+                <QrPassSvg />
+                <div className="qr-scanline" />
+              </div>
+            </div>
+            <div className="modal-actions">
+              <button className="btn-primary" onClick={() => setQrGateOpen(false)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+        {routineModal && (
+          <div className="modal-backdrop" onClick={() => setRoutineModal(null)}>
+            <div className="modal routine-exercises-modal" onClick={e => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2>View Routine Exercises</h2>
+                <button type="button" className="modal-close" onClick={() => setRoutineModal(null)} aria-label="Close">&times;</button>
+              </div>
+              <div className="modal-body">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+                  <div>
+                    <div className="modal-sub" style={{ textTransform: 'uppercase', fontSize: '0.65rem', letterSpacing: '0.08em', marginBottom: '4px' }}>Assigned to {routineModal.member.full_name}</div>
+                    <h3 style={{ margin: 0, fontSize: '1.25rem' }}>{routineModal.plan.title}</h3>
+                    <p style={{ margin: '4px 0 0', fontSize: '0.85rem' }}>{routineModal.plan.goal} &bull; {routineModal.plan.Level}</p>
+                  </div>
+                  <span className="badge" style={{ background: 'rgba(99,102,241,0.15)', color: '#6366F1', border: '1px solid rgba(99,102,241,0.3)' }}>{routineModal.plan.status}</span>
+                </div>
+                <div className="routine-exercise-list">
+                  {mock.workout_plan_exercises.filter((ex) => ex.wplan_id === routineModal.plan.wplan_id).map((ex) => {
+                    const { sets, reps } = parseSetsReps(ex.sets_reps)
+                    return (
+                      <div key={ex.w_ex_id} className="routine-exercise-row">
+                        <div className="routine-exercise-name">{ex.exercise_name}</div>
+                        <div className="routine-exercise-muscle">{ROUTINE_MUSCLE_GROUPS[ex.exercise_name] || 'Full Body'}</div>
+                        <div className="routine-exercise-meta">{sets} &times; {reps}</div>
+                        <div className="routine-exercise-rest">Rest {routineRestLabel(ex.sets_reps)}</div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+        {dietPlanModal && (
+          <div className="modal-backdrop" onClick={() => setDietPlanModal(null)}>
+            <div className="modal diet-breakdown-modal" onClick={e => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2>Diet Plan Breakdown</h2>
+                <button type="button" className="modal-close" onClick={() => setDietPlanModal(null)} aria-label="Close">&times;</button>
+              </div>
+              <div className="modal-body">
+                <img
+                  src={DIET_PLAN_IMAGES[dietPlanModal.dplan_id] || DIET_PLAN_IMAGES[1]}
+                  alt={`${dietPlanModal.plan_name} meal`}
+                  className="diet-plan-modal-img"
+                  style={{ width: '100%', height: '160px', objectFit: 'cover', borderRadius: 'var(--radius-md)', display: 'block', background: 'var(--bg-elevated)', marginBottom: '1rem' }}
+                  onError={(e) => { e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800" height="160"%3E%3Crect width="100%25" height="100%25" fill="%23131A2A"/%3E%3C/svg%3E' }}
+                />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+                  <div>
+                    <div className="modal-sub" style={{ textTransform: 'uppercase', fontSize: '0.65rem', letterSpacing: '0.08em', marginBottom: '4px' }}>Indian Diet Plan</div>
+                    <h3 style={{ margin: 0, fontSize: '1.25rem' }}>{dietPlanModal.plan_name}</h3>
+                    <p style={{ margin: '4px 0 0', fontSize: '0.85rem' }}>{dietPlanModal.calories} kcal daily target &bull; {dietPlanModal.protein}g protein</p>
+                  </div>
+                  <span className="badge" style={{ background: 'rgba(16,185,129,0.15)', color: '#10B981', border: '1px solid rgba(16,185,129,0.3)' }}>{dietPlanModal.status}</span>
+                </div>
+                {(() => {
+                  const proteinG = Number(dietPlanModal.protein) || 0
+                  const proteinKcal = proteinG * 4
+                  const remaining = Math.max(0, Number(dietPlanModal.calories) - proteinKcal)
+                  const carbsG = Math.round((remaining * 0.5) / 4)
+                  const fatsG = Math.round((remaining * 0.5) / 9)
+                  return (
+                    <div className="diet-breakdown-macros">
+                      <div className="diet-breakdown-macro">
+                        <div className="value">{proteinG}g</div>
+                        <div className="label">Protein</div>
+                      </div>
+                      <div className="diet-breakdown-macro">
+                        <div className="value">{carbsG}g</div>
+                        <div className="label">Carbs</div>
+                      </div>
+                      <div className="diet-breakdown-macro">
+                        <div className="value">{fatsG}g</div>
+                        <div className="label">Fats</div>
+                      </div>
+                    </div>
+                  )
+                })()}
+                <div style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--fg-muted)', marginBottom: '8px' }}>Sample Indian Meals</div>
+                <div className="diet-breakdown-meals">
+                  {mock.dietplan_meals.filter((m) => m.dplan_id === dietPlanModal.dplan_id).map((m) => (
+                    <div key={m.meal_id} className="diet-breakdown-meal">
+                      <div className="meal-type">{m.meal_type}</div>
+                      <div className="food-item">{m.food_item}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+        {createPlanOpen && (
+          <div className="modal-backdrop" onClick={() => setCreatePlanOpen(false)}>
+            <div className="modal" onClick={e => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2>Create Workout Plan</h2>
+                <button type="button" className="modal-close" onClick={() => setCreatePlanOpen(false)} aria-label="Close">&times;</button>
+              </div>
+              <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <label style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--fg-muted)' }}>Plan Title</label>
+                  <input className="input" defaultValue='Beginner Full Body Strength' />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <label style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--fg-muted)' }}>Goal</label>
+                    <select className="input" defaultValue='Weight Loss'>
+                      <option>Weight Loss</option>
+                      <option>Muscle Gain</option>
+                      <option>Fat Loss</option>
+                      <option>Flexibility</option>
+                      <option>Endurance</option>
+                      <option>Strength</option>
+                      <option>Recovery</option>
+                      <option>Core</option>
+                    </select>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <label style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--fg-muted)' }}>Level</label>
+                    <select className="input" defaultValue='Beginner'>
+                      <option>Beginner</option>
+                      <option>Intermediate</option>
+                      <option>Advanced</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div className="modal-actions">
+                <button className="btn-ghost" onClick={() => setCreatePlanOpen(false)}>Cancel</button>
+                <button className="btn-primary" onClick={() => {
+                  const el = document.querySelector('.modal input')
+                  const sel = document.querySelectorAll('.modal select')
+                  handleCreateWorkoutPlan(el?.value || 'New Plan', sel[0]?.value || 'Weight Loss', sel[1]?.value || 'Beginner')
+                }}>Create Plan</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {floorInspectOpen && (
+          <div className="modal-backdrop" onClick={() => setFloorInspectOpen(false)}>
+            <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 700 }}>
+              <div className="modal-header">
+                <h2>Inspect Floor Capacity</h2>
+                <button type="button" className="modal-close" onClick={() => setFloorInspectOpen(false)} aria-label="Close">&times;</button>
+              </div>
+              <div className="modal-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
+                {FLOOR_ZONES.map((zone) => {
+                  const pct = Math.round((zone.occupied / zone.capacity) * 100)
+                  return (
+                    <div key={zone.name} style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px', border: '1px solid var(--glass-border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--fg-primary)' }}>{zone.name}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--fg-muted)' }}>{zone.occupied} / {zone.capacity} occupied</div>
+                      <div style={{ height: '8px', background: 'rgba(148,163,184,0.1)', borderRadius: '999px', overflow: 'hidden', border: '1px solid rgba(148,163,184,0.08)' }}>
+                        <div style={{ height: '100%', width: `${pct}%`, background: zone.color, borderRadius: '999px' }} />
+                      </div>
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: zone.color }}>{pct}%</div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="modal-actions">
+                <button className="btn-ghost" onClick={() => setFloorInspectOpen(false)}>Close</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {scanMemberOpen && (
+          <div className="modal-backdrop" onClick={() => setScanMemberOpen(false)}>
+            <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 560, maxHeight: '85vh', overflow: 'auto' }}>
+              <div className="modal-header">
+                <h2>Scan Member QR</h2>
+                <button type="button" className="modal-close" onClick={() => setScanMemberOpen(false)} aria-label="Close">&times;</button>
+              </div>
+              <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <label style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--fg-muted)' }}>Select Member</label>
+                  <select
+                    id="scan-member-select"
+                    className="input"
+                    value={String(scanMemberPreview.member_id)}
+                    onChange={e => setScanMemberPreview(mock.members.find((m) => m.member_id === Number(e.target.value)))}
+                  >
+                    {mock.members.map((m) => (
+                      <option key={m.member_id} value={m.member_id}>#{m.member_id} &bull; {m.full_name}</option>
+                    ))}
+                  </select>
+                </div>
+                {(() => {
+                  const ms = mock.member_membership.find((m) => m.member_id === scanMemberPreview.member_id)
+                  const plan = ms ? mock.membership_plan.find((p) => p.plan_id === ms.plan_id) : null
+                  return (
+                    <div id="scan-member-info" style={{ padding: '12px', border: '1px solid var(--glass-border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--fg-primary)' }} id="scan-member-name">{scanMemberPreview.full_name}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--fg-secondary)' }} id="scan-member-plan">Active Plan: {plan?.plan_name || 'None'}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--fg-secondary)' }} id="scan-member-status">Membership: {scanMemberPreview.member_status} &bull; QR Pass: Valid</div>
+                    </div>
+                  )
+                })()}
+              </div>
+              <div className="modal-actions">
+                <button className="btn-ghost" onClick={() => setScanMemberOpen(false)}>Cancel</button>
+                <button className="btn-primary" onClick={() => handleConfirmScanMember(scanMemberPreview.member_id)}>Confirm Gate Check-In</button>
+              </div>
+            </div>
+          </div>
+        )}
        {(isStaff || isMember || isTrainer || isNutritionist) && <Toast toasts={toasts} onDismiss={dismissToast} />}
     </div>
   )

@@ -987,6 +987,8 @@ export default function LandingPage({
 
 const LANDING_CSS = `
 .apex-landing {
+  width: 100%;
+  max-width: 100%;
   --apex-bg: #090D16;
   --apex-card: #111827;
   --apex-border: rgba(255,255,255,0.08);
@@ -1022,14 +1024,22 @@ const LANDING_CSS = `
 }
 
 .apex-container {
-  max-width: 1360px;
+  width: 100%;
+  max-width: 1440px;
   margin: 0 auto;
-  padding-inline: 28px;
-  padding-block: 56px;
-  overflow-x: hidden;
+  padding: 0 clamp(20px, 4vw, 56px);
+  overflow: visible;
+}
+/* Nested section containers inherit the outer padded wrapper — no double gutter */
+.apex-section .apex-container {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
 }
 
 .apex-ticker {
+  width: 100%;
   position: relative;
   background: linear-gradient(90deg, #070A11 0%, #090D16 50%, #070A11 100%);
   border-bottom: 1px solid rgba(255,255,255,0.06);
@@ -1059,15 +1069,17 @@ const LANDING_CSS = `
 }
 
 .apex-nav {
+  width: 100%;
   position: sticky; top: 0; z-index: 40;
   height: 68px;
   background: rgba(9,13,22,0.88); backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(255,255,255,0.08);
 }
 .apex-nav-container {
-  max-width: 1360px;
+  width: 100%;
+  max-width: 1440px;
   margin: 0 auto;
-  padding-inline: 28px;
+  padding: 0 clamp(20px, 4vw, 56px);
   height: 100%;
   display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: nowrap;
 }
@@ -1105,21 +1117,21 @@ const LANDING_CSS = `
 .apex-btn-lg { padding: 14px 24px; font-size: 0.95rem; }
 .apex-btn-sm { padding: 6px 12px; font-size: 0.8rem; }
 
-.apex-main { max-width: 1360px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 48px) 72px; }
+.apex-main { width: 100%; max-width: 100%; margin: 0; padding: 0 0 72px; }
 
 .apex-hero {
   position: relative;
   isolation: isolate;
+  width: 100vw;
   min-height: 720px;
   display: flex; align-items: center;
-  padding: clamp(60px, 10vw, 120px) 0;
+  padding: clamp(60px, 10vw, 120px) max(clamp(20px, 4vw, 56px), calc((100vw - 1440px) / 2 + clamp(20px, 4vw, 56px)));
   background:
     url('https://images.pexels.com/photos/1552242/pexels-photo-1552242.jpeg?auto=compress&cs=tinysrgb&w=1600') center center / cover no-repeat,
     #090D16;
-  border-radius: 0 0 32px 32px;
-  margin: 0 calc(-1 * clamp(18px, 4vw, 48px));
-  padding-left: clamp(18px, 4vw, 48px);
-  padding-right: clamp(18px, 4vw, 48px);
+  border-radius: 0;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
 }
 .apex-hero-gradient {
   position: absolute; inset: 0; z-index: 0;
@@ -1128,7 +1140,7 @@ const LANDING_CSS = `
 .apex-hero-content {
   position: relative; z-index: 1;
   max-width: 720px;
-  padding-left: clamp(18px, 4vw, 48px);
+  padding-left: 0;
 }
 .apex-kicker, .apex-section-kicker {
   display: inline-flex; align-items: center; gap: 10px;
@@ -1231,6 +1243,7 @@ const LANDING_CSS = `
   grid-template-columns: repeat(4, 1fr);
   gap: 24px;
   align-items: stretch;
+  padding-top: 20px;
 }
 .apex-tier-card {
   position: relative;
@@ -1244,7 +1257,7 @@ const LANDING_CSS = `
   transform: translateY(-4px);
 }
 .apex-tier-popular {
-  overflow: visible;
+  overflow: visible !important;
   border-color: rgba(16,185,129,0.4);
   box-shadow: 0 0 0 1px rgba(16,185,129,0.25), 0 20px 48px rgba(0,0,0,0.4);
 }
@@ -1499,7 +1512,7 @@ const LANDING_CSS = `
 }
 .apex-footer-link:hover { color: #10B981; }
 .apex-footer-bottom {
-  max-width: 1360px; margin: 0 auto; padding: 18px 28px 26px;
+  max-width: 1440px; margin: 0 auto; padding: 18px clamp(20px, 4vw, 56px) 26px;
   border-top: 1px solid rgba(255,255,255,0.08);
   display: flex; flex-wrap: wrap; gap: 10px 28px; justify-content: space-between;
   color: #64748B; font-size: 0.82rem; font-variant-numeric: tabular-nums;
@@ -1548,7 +1561,7 @@ const LANDING_CSS = `
   .apex-role-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 860px) {
-  .apex-hero { min-height: 640px; border-radius: 0 0 24px 24px; }
+  .apex-hero { min-height: 640px; border-radius: 0; }
   .apex-headline { max-width: 18ch; }
 }
 @media (max-width: 768px) {
@@ -1724,31 +1737,36 @@ const LANDING_CSS = `
     #090D16;
 }
 [data-theme="light"] .apex-hero-gradient {
-  background: linear-gradient(90deg, rgba(9,13,22,0.92) 0%, rgba(9,13,22,0.75) 35%, rgba(9,13,22,0.45) 60%, rgba(9,13,22,0.6) 100%);
+  background: linear-gradient(90deg, rgba(248, 250, 252, 0.94) 0%, rgba(248, 250, 252, 0.80) 52%, rgba(248, 250, 252, 0.42) 100%);
 }
-[data-theme="light"] .apex-hero .apex-headline { color: #FFFFFF; }
+[data-theme="light"] .apex-hero .apex-headline { color: #0F172A; }
 [data-theme="light"] .apex-hero .apex-lede,
-[data-theme="light"] .apex-hero .apex-hours-line { color: #E2E8F0; }
+[data-theme="light"] .apex-hero .apex-hours-line { color: #334155; }
 [data-theme="light"] .apex-hero .apex-telemetry-bar {
-  background: rgba(15,23,42,0.86);
-  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.88);
+  border: 1px solid #CBD5E1;
   backdrop-filter: blur(12px);
-  box-shadow: 0 18px 44px rgba(0,0,0,0.35);
+  box-shadow: 0 18px 44px rgba(15,23,42,0.12);
 }
-[data-theme="light"] .apex-hero .apex-telemetry-title { color: #F8FAFC; }
-[data-theme="light"] .apex-hero .apex-telemetry-item { border-left-color: rgba(255,255,255,0.14); }
-[data-theme="light"] .apex-hero .apex-telemetry-item dt { color: #94A3B8; }
-[data-theme="light"] .apex-hero .apex-telemetry-item dd { color: #FFFFFF; }
-[data-theme="light"] .apex-hero .apex-telemetry-item:first-child dd { color: #10B981; }
-[data-theme="light"] .apex-hero .apex-telemetry-item:nth-child(3) dd { color: #A5B4FC; }
+[data-theme="light"] .apex-hero .apex-telemetry-title { color: #0F172A; }
+[data-theme="light"] .apex-hero .apex-telemetry-item { border-left-color: #E2E8F0; }
+[data-theme="light"] .apex-hero .apex-telemetry-item dt { color: #334155; }
+[data-theme="light"] .apex-hero .apex-telemetry-item dd { color: #0F172A; }
+[data-theme="light"] .apex-hero .apex-telemetry-item:first-child dd { color: #059669; }
+[data-theme="light"] .apex-hero .apex-telemetry-item:nth-child(3) dd { color: #4F46E5; }
 
 .apex-scroll-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 9999; background: linear-gradient(90deg, #10B981, #6366F1); transform-origin: left center; transform: scaleX(0); transition: transform 0.1s linear; }
 .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease; }
 .reveal.is-visible { opacity: 1; transform: translateY(0); }
 .tilt-card { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.15s ease; position: relative; overflow: hidden; }
+.tilt-card.apex-tier-popular { overflow: visible !important; }
+[data-theme="dark"] .apex-tier-popular,
+[data-theme="dark"] .tilt-card.apex-tier-popular { overflow: visible !important; }
+[data-theme="light"] .apex-tier-popular,
+[data-theme="light"] .tilt-card.apex-tier-popular { overflow: visible !important; }
 .tilt-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 50%), rgba(16,185,129,0.18), rgba(99,102,241,0.12) 40%, transparent 70%); opacity: 0.8; }
 .apex-telemetry-value span { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
-.apex-floor-load-strip { background: #111827; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 20px; margin-bottom: 24px; }
+.apex-floor-load-strip { background: #111827; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 20px; margin: 24px 0; }
 .apex-floor-load-strip h3 { margin: 0 0 14px; font-family: "Space Grotesk", sans-serif; }
 .apex-floor-load-zones { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; }
 .apex-floor-load-zone { display: flex; flex-direction: column; gap: 6px; }
@@ -1762,12 +1780,16 @@ const LANDING_CSS = `
 .apex-floor-load-pct { font-size: 0.75rem; color: #94A3B8; font-variant-numeric: tabular-nums; }
 
 /* Theme-blended scrollbars */
-.apex-landing * { scrollbar-width: thin; scrollbar-color: rgba(99,102,241,0.35) transparent; }
+.apex-landing * { scrollbar-width: thin; scrollbar-color: #2D3A54 #0B0F1A; }
 .apex-landing ::-webkit-scrollbar { width: 6px; height: 6px; }
-.apex-landing ::-webkit-scrollbar-track { background: transparent; }
-.apex-landing ::-webkit-scrollbar-thumb { background: rgba(99,102,241,0.35); border-radius: 999px; }
-[data-theme="light"] .apex-landing * { scrollbar-color: rgba(100,116,139,0.3) transparent; }
-[data-theme="light"] .apex-landing ::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.3); }
+.apex-landing ::-webkit-scrollbar-track { background: #0B0F1A; }
+.apex-landing ::-webkit-scrollbar-thumb { background: #2D3A54; border-radius: 999px; }
+[data-theme="dark"] .apex-landing * { scrollbar-color: #2D3A54 #0B0F1A; }
+[data-theme="dark"] .apex-landing ::-webkit-scrollbar-track { background: #0B0F1A; }
+[data-theme="dark"] .apex-landing ::-webkit-scrollbar-thumb { background: #2D3A54; }
+[data-theme="light"] .apex-landing * { scrollbar-color: #CBD5E1 #F1F5F9; }
+[data-theme="light"] .apex-landing ::-webkit-scrollbar-track { background: #F1F5F9; }
+[data-theme="light"] .apex-landing ::-webkit-scrollbar-thumb { background: #CBD5E1; }
 
 /* Light mode final cascade */
 [data-theme="light"] .apex-floor-load-strip { background: #FFFFFF; border: 1px solid #CBD5E1; box-shadow: 0 4px 16px rgba(15,23,42,0.05); }
@@ -1778,7 +1800,8 @@ const LANDING_CSS = `
 [data-theme="light"] .apex-tier-amount { color: #0F172A; }
 [data-theme="light"] .apex-tier-period { color: #64748B; }
 [data-theme="light"] .apex-tier-header h3 { color: #0F172A; }
-[data-theme="light"] .apex-tier-popular { overflow: visible; }
+[data-theme="light"] .apex-tier-popular { overflow: visible !important; }
+[data-theme="light"] .tilt-card.apex-tier-popular { overflow: visible !important; }
 [data-theme="light"] .apex-popular-badge { z-index: 2; color: #FFFFFF; box-shadow: 0 4px 16px rgba(16,185,129,0.35); }
 [data-theme="light"] .apex-builder-group legend { color: #0F172A; }
 [data-theme="light"] .apex-opt-meta { color: #059669; }
@@ -1786,14 +1809,25 @@ const LANDING_CSS = `
 [data-theme="light"] .apex-trainer-name { color: #0F172A; }
 [data-theme="light"] .apex-occupancy-bar { background: #E2E8F0; }
 [data-theme="light"] .apex-monogram rect { stroke: #CBD5E1; }
-[data-theme="light"] .apex-hero .apex-telemetry-value { color: #FFFFFF; }
-[data-theme="light"] .apex-hero .apex-telemetry-value span { color: #FFFFFF; }
-[data-theme="light"] .apex-hero .apex-telemetry-label { color: #CBD5E1; }
-[data-theme="light"] .apex-hero .apex-telemetry-suffix { color: #94A3B8; }
-[data-theme="light"] .apex-hero .apex-telemetry-divider { background: rgba(255,255,255,0.14); }
+[data-theme="light"] .apex-hero .apex-telemetry-value { color: #0F172A; }
+[data-theme="light"] .apex-hero .apex-telemetry-value span { color: #0F172A; }
+[data-theme="light"] .apex-hero .apex-telemetry-value:first-child span { color: #059669; }
+[data-theme="light"] .apex-hero .apex-telemetry-label { color: #334155; }
+[data-theme="light"] .apex-hero .apex-telemetry-suffix { color: #334155; }
+[data-theme="light"] .apex-hero .apex-telemetry-divider { background: #CBD5E1; }
 [data-theme="light"] .apex-hero .apex-btn-outline { background: rgba(255,255,255,0.92); border-color: #CBD5E1; color: #0F172A; }
 [data-theme="light"] .apex-footer-brand .apex-brand-text strong { color: #0F172A; }
 [data-theme="light"] .apex-footer-brand .apex-brand-text small { color: #475569; }
+
+/* Smooth hover transitions + explicit Dark hero overlay (final cascade) */
+.apex-btn, .apex-floor-card, .apex-tier-card, .apex-opt-card, .apex-role-card-inner {
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-theme="dark"] .apex-hero-gradient {
+  background: linear-gradient(90deg, rgba(9,13,22,0.92) 0%, rgba(9,13,22,0.75) 35%, rgba(9,13,22,0.45) 60%, rgba(9,13,22,0.6) 100%);
+}
+[data-theme="light"] .apex-hero .apex-headline { color: #0F172A; }
+[data-theme="light"] .apex-hero .apex-lede { color: #334155; }
 `
 
 export { LandingPage }
