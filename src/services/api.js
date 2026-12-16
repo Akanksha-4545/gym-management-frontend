@@ -17,6 +17,8 @@ export const ENDPOINTS = {
   authRefresh: `${API_BASE}/auth/token/refresh/`,
   authRegister: `${API_BASE}/auth/register/`,
   authProfile: `${API_BASE}/auth/profile/`,
+  authGoogle: `${API_BASE}/auth/google/`,
+  authMe: `${API_BASE}/auth/me/`,
 
   // Core resources
   members: `${API_BASE}/members/`,
@@ -89,8 +91,14 @@ export const ENDPOINTS = {
 /* ------------------------------------------------------------------ */
 
 let accessToken = null
+let refreshToken = null
+let isRefreshing = false
 
 export const setAccessToken = (token) => { accessToken = token }
+export const getAccessToken = () => accessToken
+export const setRefreshToken = (token) => { refreshToken = token }
+export const getRefreshToken = () => refreshToken
+export const clearTokens = () => { accessToken = null; refreshToken = null }
 
 const authHeaders = () => {
   const headers = { 'Content-Type': 'application/json' }
@@ -98,7 +106,7 @@ const authHeaders = () => {
   return headers
 }
 
-const request = async (url, options = {}) => {
+const request = async (url, options = {}, _retry = false) => {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT)
   try {
@@ -108,6 +116,15 @@ const request = async (url, options = {}) => {
       ...options,
     })
     if (res.status === 204) return null
+    if (res.status === 401 && !_retry && refreshToken) {
+      try {
+        await refreshAccessToken()
+        return request(url, options, true)
+      } catch {
+        clearTokens()
+        throw errOr(res, 401)
+      }
+    }
     if (!res.ok) {
       const err = new Error(`Request failed: ${res.status}`)
       err.status = res.status
@@ -121,6 +138,26 @@ const request = async (url, options = {}) => {
     clearTimeout(timer)
   }
 }
+
+const refreshAccessToken = async () => {
+  if (isRefreshing) return
+  isRefreshing = true
+  try {
+    const res = await fetch(ENDPOINTS.authRefresh, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh: refreshToken }),
+    })
+    if (!res.ok) throw new Error('Refresh failed')
+    const data = await res.json()
+    if (data.access) setAccessToken(data.access)
+    if (data.refresh) setRefreshToken(data.refresh)
+  } finally {
+    isRefreshing = false
+  }
+}
+
+const errOr = (res, status) => { const e = new Error(`Request failed: ${status}`); e.status = status; return e }
 
 const empty = () => []
 
@@ -153,6 +190,9 @@ export const auth = {
   login: (credentials) => request(ENDPOINTS.authLogin, {
     method: 'POST', body: JSON.stringify(credentials),
   }),
+  google: (idToken) => request(ENDPOINTS.authGoogle, {
+    method: 'POST', body: JSON.stringify({ id_token: idToken }),
+  }),
   logout: (refreshToken) => request(ENDPOINTS.authLogout, {
     method: 'POST', body: JSON.stringify({ refresh: refreshToken }),
   }),
@@ -163,6 +203,7 @@ export const auth = {
     method: 'POST', body: JSON.stringify(data),
   }),
   profile: () => request(ENDPOINTS.authProfile),
+  me: () => request(ENDPOINTS.authMe),
   updateProfile: (data) => request(ENDPOINTS.authProfile, {
     method: 'PATCH', body: JSON.stringify(data),
   }),
@@ -173,6 +214,7 @@ export const auth = {
 /* ------------------------------------------------------------------ */
 
 export const api = {
+  auth,
   members: makeResource(ENDPOINTS.members),
   trainers: makeResource(ENDPOINTS.trainers),
   membership_plan: makeResource(ENDPOINTS.membershipPlans),

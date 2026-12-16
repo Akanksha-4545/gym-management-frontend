@@ -5,6 +5,7 @@ import {
   Dumbbell as DumbbellIcon, Heart, Sparkles,
 } from 'lucide-react'
 import BmiCalculatorModal from './BmiCalculatorModal.jsx'
+import { api } from '../services/api.js'
 
 const FALLBACK_SVG = (label) =>
   'data:image/svg+xml,' +
@@ -221,6 +222,7 @@ export default function LandingPage({
   onRoleTabChange,
   theme,
   onToggleTheme,
+  onGoogleLogin,
 }) {
   const [internalRole, setInternalRole] = useState('member')
   const [internalTheme, setInternalTheme] = useState(
@@ -311,6 +313,61 @@ export default function LandingPage({
     setInternalRole(next)
     if (onRoleTabChange) onRoleTabChange(next)
   }
+
+  const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
+  const [googleLoading, setGoogleLoading] = useState(false)
+  const [googleError, setGoogleError] = useState(null)
+  const googleButtonRef = useRef(null)
+  const gsiInitialized = useRef(false)
+
+  const loadGoogleClient = () => new Promise((resolve, reject) => {
+    if (window.google?.accounts?.id) return resolve()
+    const existing = document.querySelector('script[src*="accounts.google.com/gsi/client"]')
+    if (existing) { existing.onload = () => resolve(); existing.onerror = () => reject(); return }
+    const script = document.createElement('script')
+    script.src = 'https://accounts.google.com/gsi/client'
+    script.async = true
+    script.defer = true
+    script.onload = () => resolve()
+    script.onerror = () => reject(new Error('Failed to load Google Identity Services'))
+    document.head.appendChild(script)
+  })
+
+  const handleCredentialResponse = async (response) => {
+    setGoogleLoading(true)
+    setGoogleError(null)
+    try {
+      const result = await api.auth.google(response.credential)
+      if (onGoogleLogin) onGoogleLogin(result)
+    } catch (err) {
+      setGoogleError(err.message || 'Google sign-in failed')
+    } finally {
+      setGoogleLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === 'CHANGE_ME' || gsiInitialized.current) return
+    loadGoogleClient().then(() => {
+      gsiInitialized.current = true
+      try {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleCredentialResponse,
+        })
+        if (googleButtonRef.current) {
+          google.accounts.id.renderButton(googleButtonRef.current, {
+            theme: 'outline',
+            size: 'large',
+            width: 'auto',
+            logo_alignment: 'center',
+          })
+        }
+      } catch (err) {
+        setGoogleError('Google Sign-In is not configured')
+      }
+    }).catch(() => setGoogleError('Google Sign-In is not available'))
+  }, [GOOGLE_CLIENT_ID, onGoogleLogin])
 
   const scrollToSection = (id, nextRole) => {
     if (nextRole) setRole(nextRole)
@@ -855,15 +912,25 @@ export default function LandingPage({
                       Fill Demo Details
                     </button>
                 </div>
-                <p className="apex-demo-box-note">
-                  {role === 'member' && 'Member: rahul.sharma@apexathletic.in / Member@2024'}
-                  {role === 'staff' && 'Staff: manager@apexathletic.in / Staff@2024'}
-                  {role === 'head-trainer' && 'Head Trainer: arjun.patel@apexathletic.in / Trainer@2024'}
-                  {role === 'nutritionist' && 'Nutritionist: priya.nair@apexathletic.in / Nutri@2024'}
-                </p>
-              </div>
+              <p className="apex-demo-box-note">
+                {role === 'member' && 'Member: rahul.sharma@apexathletic.in / Member@2024'}
+                {role === 'staff' && 'Staff: manager@apexathletic.in / Staff@2024'}
+                {role === 'head-trainer' && 'Head Trainer: arjun.patel@apexathletic.in / Trainer@2024'}
+                {role === 'nutritionist' && 'Nutritionist: priya.nair@apexathletic.in / Nutri@2024'}
+              </p>
+            </div>
 
-              <form id="apex-login-form" className="apex-login-form" onSubmit={handleSignIn}>
+            <div className="apex-google-box">
+              <p className="apex-google-title">Or continue with Google</p>
+              <div ref={googleButtonRef} className="apex-gsi-button" />
+              {googleLoading && <p className="apex-google-msg">Signing in with Google&hellip;</p>}
+              {googleError && <p className="apex-google-msg apex-google-error">{googleError}</p>}
+              {!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === 'CHANGE_ME' && (
+                <p className="apex-google-msg apex-google-note">Set VITE_GOOGLE_CLIENT_ID to enable Google Sign-In.</p>
+              )}
+            </div>
+
+            <form id="apex-login-form" className="apex-login-form" onSubmit={handleSignIn}>
                 <label htmlFor="apex-login-email">Email Address</label>
                 <div className="apex-field">
                   <Mail size={16} aria-hidden="true" />
@@ -1880,6 +1947,48 @@ const LANDING_CSS = `
     padding: 0 4px;
   }
 }
+
+/* Google Sign-In button (Google Identity Services) */
+.apex-google-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px dashed rgba(255,255,255,0.12);
+  border-radius: 12px;
+  background: rgba(255,255,255,0.03);
+}
+[data-theme="light"] .apex-google-box {
+  border-color: rgba(0,0,0,0.12);
+  background: rgba(0,0,0,0.02);
+}
+.apex-google-title {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #94A3B8;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+[data-theme="light"] .apex-google-title { color: #475569; }
+.apex-gsi-button {
+  width: 100%;
+  max-width: 320px;
+  height: 44px;
+}
+.apex-google-msg {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: #94A3B8;
+  text-align: center;
+}
+[data-theme="light"] .apex-google-msg { color: #64748B; }
+.apex-google-error { color: #EF4444; }
+[data-theme="light"] .apex-google-error { color: #DC2626; }
+.apex-google-note { color: #64748B; font-size: 0.75rem; }
+[data-theme="light"] .apex-google-note { color: #64748B; }
 `
 
 export { LandingPage }

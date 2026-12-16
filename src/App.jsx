@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef, useLayoutEffect } from 'react'
 import BmiCalculatorModal from './components/BmiCalculatorModal.jsx'
 import LandingPage from './components/LandingPage.jsx'
-import { USE_MOCK_DATA } from './services/api.js'
+import { USE_MOCK_DATA, setAccessToken, setRefreshToken } from './services/api.js'
 import * as mock from './data/mockData.js'
 import {
   LayoutDashboard, Users, Dumbbell, ClipboardList, Salad, CalendarCheck,
@@ -3975,6 +3975,7 @@ export default function App() {
   const onToggleTheme = () => setTheme(prev => prev === 'dark' ? 'light' : 'dark')
 
   const [auth, setAuth] = useState(null)
+  const [currentUser, setCurrentUser] = useState(null)
   const [roleTab, setRoleTab] = useState('member')
   const [view, setView] = useState('dashboard')
   const [cmdOpen, setCmdOpen] = useState(false)
@@ -4075,7 +4076,15 @@ export default function App() {
     setToasts(prev => prev.filter((_, i) => i !== index))
   }, [])
 
-  const currentMember = mock.members[0]
+const currentMember = currentUser
+    ? {
+        ...mock.members[0],
+        member_id: currentUser.member_id ?? mock.members[0].member_id,
+        full_name: currentUser.full_name || currentUser.email || 'Member',
+        email_id: currentUser.email || mock.members[0].email_id,
+        member_status: 'active',
+      }
+    : mock.members[0]
   const myMembership = mock.member_membership.find((m) => m.member_id === currentMember.member_id)
   const myPlan = myMembership ? mock.membership_plan.find((p) => p.plan_id === myMembership.plan_id) : null
   const myWorkouts = mock.member_workouts.filter((w) => w.member_id === currentMember.member_id)
@@ -4146,11 +4155,31 @@ export default function App() {
   const login = (incomingRole) => {
     const normalized = incomingRole === 'head-trainer' ? 'trainer' : incomingRole
     const cleanAuth = ['staff', 'trainer', 'nutritionist', 'member'].includes(normalized) ? normalized : 'member'
+    setCurrentUser(null)
     setAuth(cleanAuth)
     setRoleTab(cleanAuth)
     setView('dashboard')
     setDrawer(false)
   }
+
+  const handleGoogleAuth = async (result) => {
+  try {
+    const { access, refresh, user, role } = result || {}
+    if (access) setAccessToken(access)
+    if (refresh) setRefreshToken(refresh)
+    setCurrentUser(user || null)
+    const normalized = ['staff', 'trainer', 'nutritionist', 'member'].includes(role) ? role : 'member'
+    setAuth(normalized)
+    setRoleTab(normalized)
+    setView('dashboard')
+    setDrawer(false)
+    addToast('Signed in with Google', `Welcome back, ${user?.full_name || user?.email || ''}`, 'success')
+  } catch (err) {
+    addToast('Google sign-in failed', err?.message || 'Unable to sign in', 'error')
+  }
+}
+
+
 
   const handleQuickCheckIn = () => {
     const now = new Date()
@@ -4270,6 +4299,7 @@ export default function App() {
         roleTab={roleTab}
         onRoleTabChange={(next) => setRoleTab(next)}
         onLogin={login}
+        onGoogleLogin={handleGoogleAuth}
         onOpenBmi={() => setBmiOpen(true)}
         theme={theme}
         onToggleTheme={onToggleTheme}
