@@ -1828,6 +1828,58 @@ const LANDING_CSS = `
 }
 [data-theme="light"] .apex-hero .apex-headline { color: #0F172A; }
 [data-theme="light"] .apex-hero .apex-lede { color: #334155; }
+
+@media (max-width: 600px) {
+  .apex-tiers-grid { grid-template-columns: 1fr; }
+  .apex-summary-prices { grid-template-columns: 1fr; }
+  .apex-summary-prices strong { white-space: normal; }
+  .apex-builder-summary {
+    padding: 22px;
+    position: static;
+  }
+  .apex-portal-form-card {
+    padding: 24px;
+    position: static;
+  }
+  .apex-hero {
+    padding-top: clamp(40px, 8vw, 90px);
+    padding-bottom: clamp(40px, 8vw, 90px);
+  }
+}
+@media (max-width: 390px) {
+  .apex-nav-actions .apex-btn {
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+  .apex-role-card-inner {
+    padding: 12px 14px;
+  }
+  .apex-role-label { font-size: 0.9rem; }
+  .apex-role-desc { font-size: 0.72rem; }
+  .apex-portal-form-card {
+    padding: 20px;
+  }
+  .apex-builder-summary {
+    padding: 18px;
+  }
+  .apex-telemetry-bar {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+  .apex-telemetry-value {
+    font-size: clamp(1.4rem, 3vw, 1.8rem);
+  }
+  .apex-section {
+    padding: 40px 0 20px;
+  }
+  .apex-footer-grid {
+    gap: 20px;
+    padding: 36px 0 28px;
+  }
+  .apex-login-form {
+    padding: 0 4px;
+  }
+}
 `
 
 export { LandingPage }
