@@ -636,9 +636,9 @@ function MemberWorkoutDietSwitcher({ workoutDone, dietDone, onToggleWorkout, onT
 
 const DISH_BY_TITLE = {
   'Tandoori Grilled Chicken & Quinoa Bowl': '/meals/tandoori-chicken.jpg',
-  'Paneer Cubes & Fresh Kachumber Salad': '/meals/paneer-bhurji.jpg',
-  'High-Protein Moong Dal & Soya Bowl': '/meals/moong-chilla.jpg',
-  'Masala Egg & Avocado Protein Toast': '/meals/egg-bhurji.jpg',
+  'Paneer Bhurji & Kachumber Bowl': '/meals/paneer-bhurji.jpg',
+  'High-Protein Moong Dal Chilla & Chutney': '/meals/moong-chilla.jpg',
+  'Masala Egg Bhurji & Protein Bowl': '/meals/egg-bhurji.jpg',
   'Masala Oats & Egg Whites': '/meals/masala-oats.jpg',
   'Paneer Bhurji & Quinoa': '/meals/paneer-bhurji.jpg',
   'Grilled Fish & Steamed Veggies': '/meals/grilled-fish.jpg',
@@ -680,8 +680,8 @@ const INDIAN_MEAL_RECIPES = [
   },
   {
     id: 'paneer-bhurji-avocado',
-    name: 'Paneer Cubes & Fresh Kachumber Salad',
-    image: resolveMealImage('Paneer Cubes & Fresh Kachumber Salad'),
+    name: 'Paneer Bhurji & Kachumber Bowl',
+    image: resolveMealImage('Paneer Bhurji & Kachumber Bowl'),
     protein: 32,
     kcal: 390,
     categories: ['High Protein', 'Low Carb'],
@@ -698,8 +698,8 @@ const INDIAN_MEAL_RECIPES = [
   },
   {
     id: 'soya-moong-chilla',
-    name: 'High-Protein Moong Dal & Soya Bowl',
-    image: resolveMealImage('High-Protein Moong Dal & Soya Bowl'),
+    name: 'High-Protein Moong Dal Chilla & Chutney',
+    image: resolveMealImage('High-Protein Moong Dal Chilla & Chutney'),
     protein: 38,
     kcal: 410,
     categories: ['High Protein', 'Post-Workout'],
@@ -716,8 +716,8 @@ const INDIAN_MEAL_RECIPES = [
   },
   {
     id: 'masala-egg-sprouts',
-    name: 'Masala Egg & Avocado Protein Toast',
-    image: resolveMealImage('Masala Egg & Avocado Protein Toast'),
+    name: 'Masala Egg Bhurji & Protein Bowl',
+    image: resolveMealImage('Masala Egg Bhurji & Protein Bowl'),
     protein: 35,
     kcal: 380,
     categories: ['High Protein', 'Low Carb', 'Post-Workout'],
@@ -4720,9 +4720,10 @@ const currentMember = currentUser
       <section
         className="member-welcome glass-card border-glow"
         style={{
-          background: "linear-gradient(90deg, rgba(9,13,22,0.78) 0%, rgba(9,13,22,0.42) 60%, rgba(9,13,22,0.65) 100%), url('https://images.pexels.com/photos/841130/pexels-photo-841130.jpg?auto=compress&cs=tinysrgb&w=1400') center/cover no-repeat",
+          backgroundImage: "linear-gradient(100deg, rgba(9, 13, 24, 0.78) 0%, rgba(9, 13, 24, 0.42) 55%, rgba(9, 13, 24, 0.72) 100%), url('/hero-gym.jpg')",
           backgroundSize: 'cover',
           backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
           flexWrap: 'wrap',
         }}
       >
